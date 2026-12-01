@@ -2,7 +2,7 @@
 
 This section discusses the core features of the ASDF data format, and provides examples and use cases that are specific to the Python implementation.
 
-## Data Model
+## Data Model { #data-model _label }
 
 The fundamental data object in ASDF is the `tree`, which is a nested combination of basic data structures: dictionaries, lists, strings and numbers. In Python, these types correspond to `dict`, `list`, `str`, and `int`, `float`, and `complex`, respectively. The top-level tree object behaves like a Python dictionary and supports arbitrary nesting of data structures. For simple examples of creating and reading trees, see *[Overview](/overview.md)*.
 
@@ -20,14 +20,13 @@ One of the key features of [`asdf`][] is its ability to serialize `numpy` arrays
 
 While the core [`asdf`][] package supports serialization of basic data types and Numpy arrays, its true power comes from its ability to be extended to support serialization of a wide range of custom data types. Details on using ASDF extensions can be found in *[Using Extensions](using_extensions.md)*. Details on creating custom ASDF extensions to support custom data types can be found in *[Extending ASDF](/extending/use_cases.md)*.
 
-## Array Data
+## Array Data { #array-data _label }
 
 Much of ASDF's power and convenience comes from its ability to represent multidimensional array data. The [`asdf`][] Python package provides native support for [`numpy`][] arrays.
 
 [toctree arrays.md depth=2]
 
-
-## Using extensions
+## Using extensions { _label="using_extensions" }
 
 According to Wikipedia, serialization "is the process of translating data structures or object state into a format that can be stored...and reconstructed later"[^1].
 
@@ -39,13 +38,13 @@ Even though this particular implementation of ASDF necessarily serializes Python
 
 [toctree using_extensions.md depth=2]
 
-## Schema validation { #schema-validation }
+## Schema validation { _label="schema_validation" }
 
 Schema validation is used to determine whether an ASDF file is well formed. All ASDF files must conform to the schemas defined by the [ASDF specification]({{ asdf_standard }}). Schema validation can be run using [`AsdfFile.validate`][asdf.AsdfFile.validate] and occurs when reading ASDF files (using [`asdf.open`][]) and writing them out (using [`AsdfFile.write_to`][asdf.AsdfFile.write_to] or [`AsdfFile.update`][asdf.AsdfFile.update]).
 
 Schema validation also plays a role when using custom extensions (see *[Using Extensions](using_extensions.md)* and *[Extensions](/extending/extensions.md)*). Extensions must provide schemas for the types that they serialize. When writing a file with custom types, the output is validated against the schemas corresponding to those types. If the appropriate extension is installed when reading a file with custom types, then the types will be validated against the schemas provided by the corresponding extension.
 
-### Custom schemas
+### Custom schemas { #custom-schemas _label }
 
 Every ASDF file is validated against the ASDF core schemas, and also against any schemas provided by custom extensions. However, it is sometimes useful for particular applications to impose additional restrictions when deciding whether a given file is valid or not.
 
@@ -106,7 +105,7 @@ If your custom schema is registered with ASDF in an extension, you may pass the 
 !!! note
 	The top-level core schemas can be found [here]({{ asdf_standard }}/schemas/core.html).
 
-## Versioning and Compatibility { #versioning-and-compatibility }
+## Versioning and Compatibility { #versioning-and-compatibility _label="version_and_compat" }
 
 There are several different versions to keep in mind when discussing ASDF:
 
@@ -302,7 +301,7 @@ d: &id001
 ...
 ```
 
-### Array References
+### Array References { #array-references _label }
 
 ASDF files can refer to array data that is stored in other files using the [`ExternalArrayReference`][asdf.ExternalArrayReference] type.
 

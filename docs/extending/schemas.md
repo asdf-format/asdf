@@ -1,4 +1,4 @@
-# ASDF schemas
+# ASDF schemas  { _label="extending_schemas" }
 
 ASDF schemas are YAML documents that describe validations to be performed on tagged objects nested within the ASDF tree or on the tree itself. Schemas can validate the presence, datatype, and value of objects and their properties, and can be combined in different ways to facilitate reuse.
 
@@ -184,7 +184,7 @@ validate(obj, schema=schema)
 
 The validate function will return successfully if the object is valid, or raise an error if not.
 
-### Testing custom schemas
+### Testing custom schemas { _label="testing_custom_schemas" }
 
 Packages that provide their own schemas can test them using [`asdf`][]'s [pytest](https://docs.pytest.org) plugin for schema testing. Schemas are tested for overall validity, and any examples given within the schemas are also tested.
 

@@ -80,6 +80,7 @@ Libraries that use [`asdf`][] are encouraged to only modify [`AsdfConfig`][asdf.
 
 ## Config options
 
+[](){ #config_options_array_inline_threshold _label }
 ### array_inline_threshold
 
 The threshold number of array elements under which arrays are automatically stored inline in the ASDF tree instead of in binary blocks. If `None`, array storage type is not managed automatically.
@@ -111,7 +112,7 @@ Use these additional compression keyword arguments for all arrays within an ASDF
 
 Defaults to `None`.
 
-### default_array_save_base
+### default_array_save_base { _label }
 
 If `True` when an array is saved, the bytes for the "base" array that owns the memory will be stored as an ASDF block (see [`asdf.util.get_array_base`][asdf.util.get_array_base]). This means that saving a small "view" of a large array will result in the entire large array being saved to the file.
 

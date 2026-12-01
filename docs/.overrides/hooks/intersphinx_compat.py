@@ -16,21 +16,52 @@ it doesn't support exporting `std` objects in its own inventory.
 This can pose a problem when migrating from Sphinx if other Sphinx projects are referencing your
 project via `std:doc` or `std:label` references.
 
-This plugin allows you to inject `std` domain objects back into the intersphinx inventory
-in order to maintain backwards compatibility.
-What object types are injected is determined by the `roles` config field.
-Supported types are `label` and `doc`.
+This plugin re-enables limited support for exporting `std:doc` and `std:label` objects.
+Each role can be enabled by adding `label` or `doc` to the `roles` config field, e.g.:
+
+```md
+# Enable both roles
+roles: ["label", "doc"]
+```
 
 ### Labels
-If the `label` role is enabled then a list of labels will be loaded from the file path in `labels`
-and exported as `std:label` objects.
 
-Label URLs in the CSV file should be in non-directory_url format, meaning paths should
-end with `.html` and directories should end with `/index.html`.
-The plugin will automatically convert the URLs if `use_directory_urls` is set.
+Labels are defined by adding a `_label` attribute to a heading.
+The attribute name can be changed by setting the `label_attr` config field.
+
+Adding attributes to markdown items requires [`attr_list`](https://python-markdown.github.io/extensions/attr_list/).
+
+Adding `_label` with no value tells the plugin to export the heading using its existing ID
+as the label name. You can also assign a value to `_label` to override the label name
+without changing the heading ID:
+
+```md
+<!-- Exported as `my-heading` -->
+# My Heading { _label }
+
+<!-- Exported as `other-heading` -->
+# My Other Heading { #other-heading _label }
+
+<!-- Exported as `yet-another-heading` -->
+# Another Heading { _label="yet-another-heading" }
+```
+
+You can also define labels using [markdown anchors](https://mkdocstrings.github.io/autorefs/#markdown-anchors)
+from the `autorefs` plugin:
+
+```md
+<!-- Exported as `alternate-name` -->
+[](){ #alternate-name _label }
+# My Heading
+
+<!-- Exported as `other` -->
+[](){ #alternate-other-name _label="other" }
+# My Other Heading
+```
 
 ### Docs
-If the `doc` role is enabled then each docs page will be exported as an `std:doc` object.
+When enabled, each source page is exported as an `std:doc` object.
+The name of the object is the same as the source file name without any file extension.
 
 If `include_redirects` is `true` (the default) and the `mkdocs-redirects` plugin is enabled
 then each redirect mapping will be exported as an additional `std:doc` object.
@@ -41,28 +72,29 @@ substitution templates. These can be used to modify the names of exported `std:d
 
 from __future__ import annotations
 
-import csv
 import importlib.metadata
 import logging
 import re
 import typing
 from collections import defaultdict
-from dataclasses import dataclass, fields
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urldefrag
 
 import properdocs.config.config_options as opt
+from markdown.extensions import Extension  # pyrefly: ignore[untyped-import]
+from markdown.treeprocessors import Treeprocessor  # pyrefly: ignore[untyped-import]
 from mkdocstrings import Inventory, InventoryItem
 from properdocs.config.base import Config
 from properdocs.plugins import BasePlugin
 from properdocs.structure.files import File, InclusionLevel
 
 if typing.TYPE_CHECKING:
-    from collections.abc import Iterator
+    import xml.etree.ElementTree as etree
 
     from jinja2 import Environment
+    from markdown.core import Markdown  # pyrefly: ignore[untyped-import]
+    from mkdocs_autorefs import AutorefsPlugin
     from mkdocs_redirects.plugin import RedirectPlugin
     from mkdocstrings import MkdocstringsPlugin
     from properdocs.config.defaults import ProperDocsConfig
@@ -74,45 +106,60 @@ PLUGIN_KEY = "intersphinx_compat"
 
 
 def on_config(config: ProperDocsConfig) -> None:
-    config.plugins[PLUGIN_KEY] = LegacyLabelsPlugin()
+    config.plugins[PLUGIN_KEY] = IntersphinxCompatPlugin()
 
 
-class LegacyLabelsConfig(Config):
+class IntersphinxCompatConfig(Config):
     roles: list[Literal["label", "doc"]] = opt.ListOfItems(opt.Choice(["label", "doc"]))  # type: ignore[bad-assignment]
-    labels: str | None = opt.Optional(opt.File(exists=True))  # type: ignore[bad-assignment]
+    label_attr: str = opt.Type(str, default="_label")  # type: ignore[bad-assignment]
     include_redirects: bool = opt.Type(bool, default=True)  # type: ignore[bad-assignment]
     remap_doc_names: dict[str, str] = opt.DictOfItems(opt.Type(str), default={})  # type: ignore[bad-assignment]
     package: str | None = opt.Optional(opt.Type(str))  # type: ignore[bad-assignment]
 
 
-class LegacyLabelsPlugin(BasePlugin[LegacyLabelsConfig]):
+class IntersphinxCompatPlugin(BasePlugin[IntersphinxCompatConfig]):
     def __init__(self):
         super().__init__()
 
-        self.labels: list[LegacyLabel] = []
-        self._anchors: set[str] = set()
+        self._autorefs: AutorefsPlugin | None = None
         self._redirects: RedirectPlugin | None = None
+
+        # Processed labels ready to be exported to intersphinx
+        # {label_name: (url, title)}
+        self._labels: dict[str, tuple[str, str | None]] = {}
+        # Pending label names that need to be resolved to corresponding anchors
+        # [(anchor_name, label_name)]
+        self._pending_labels: list[tuple[str, str]] = []
 
     def on_config(self, config: ProperDocsConfig) -> None:
         self.load_config(config.extra.get(PLUGIN_KEY, {}))
 
-        self._redirects = config.plugins.get("redirects")
-        if "label" in self.config.roles:
-            if self.config.labels:
-                self.labels = list(LegacyLabel.load(Path(self.config.labels), config.use_directory_urls))
-                log.info(f"Loaded {len(self.labels)} intersphinx labels")
-            else:
-                log.warning("'label' role enabled but no labels source specified")
+        self._autorefs = config.plugins.get("autorefs")
+        if self.config.include_redirects:
+            self._redirects = config.plugins.get("redirects")
+
+        if not self._autorefs and "label" in self.config.roles:
+            log.warning("Skipping exporting `std:label` intersphinx objects: autorefs plugin not found")
+
+        config.markdown_extensions.append(StdLabelExtension(self))  # type:ignore[invalid-argument-type]
+
+    # After page markdown is parsed but before `on_env`
+    def on_page_content(self, html: str, /, *, page: Page, config: ProperDocsConfig, files: Files):
+        if self._autorefs:
+            self._process_pending_labels(page, self._autorefs)
 
     # This event is the latest point before mkdocstrings finalizes the inventory
     def on_env(self, env: Environment, /, *, config: ProperDocsConfig, files: Files) -> Environment | None:
-        """Inject 'std' domain objects into the mkdocstrings inventory."""
+        mkdocstrings = typing.cast("MkdocstringsPlugin | None", config.plugins.get("mkdocstrings"))
+        if not mkdocstrings:
+            log.warning("Skipping intersphinx inventory patch: mkdocstrings plugin not found")
+            return
 
-        mkdocstrings = typing.cast("MkdocstringsPlugin", config.plugins["mkdocstrings"])
         inventory = MultiInventory(mkdocstrings.handlers.inventory)
         mkdocstrings.handlers.inventory = inventory
 
-        self._set_version(inventory)
+        if self.config.package:
+            self._set_version(self.config.package, inventory)
 
         if "doc" in self.config.roles:
             self._register_docs(files, inventory)
@@ -120,44 +167,57 @@ class LegacyLabelsPlugin(BasePlugin[LegacyLabelsConfig]):
         if "label" in self.config.roles:
             self._register_labels(inventory)
 
-    def on_post_page(self, output: str, /, *, page: Page, config: ProperDocsConfig):
-        """Collect page anchors to check against imported labels."""
-        self._anchors.add(page.url)
-        self._anchors.add(f"{page.url}#")
-        for anchor in page.present_anchor_ids or []:
-            self._anchors.add(f"{page.url}#{anchor}")
+    def _process_pending_labels(self, page: Page, autorefs: AutorefsPlugin) -> None:
+        """Resolve label names found in `page` into full label items."""
+        for anchor, label in self._pending_labels:
+            if label in self._labels:
+                log.warning(f"Existing intersphinx label with the same name found for label '{label}'")
 
-    def on_post_build(self, config: ProperDocsConfig) -> None:
-        """Verify that all intersphinx label URLs exist."""
-        for label in self.labels:
-            if label.url not in self._anchors:
-                log.warning(f"URL for intersphinx label '{label.anchor}' does not exist: {label.url}")
+            try:
+                urls, _ = autorefs._get_urls(anchor)
+            except KeyError:
+                log.warning(f"No corresponding anchor found for label {label}")
+                continue
 
-    def _set_version(self, inventory: Inventory) -> None:
-        if not self.config.package:
-            return
+            for url in urls:
+                base, _, _ = url.partition("#")
+                if base == page.url:
+                    title = autorefs._title_map.get(url)
+                    self._labels[label] = (url, title)
+                    break
+            else:
+                log.warning(f"No corresponding anchor found in current page for label {label}")
 
+        self._pending_labels.clear()
+
+    def _set_version(self, package: str, inventory: Inventory) -> None:
         try:
-            inventory.version = importlib.metadata.version(self.config.package)
+            inventory.version = importlib.metadata.version(package)
             log.info(f"Set package version in intersphinx inventory to {inventory.version}")
         except PackageNotFoundError:
-            log.warning(f"Unable to determine package version: package `{self.config.package}` is not installed")
+            log.warning(f"Unable to determine package version: package `{package}` is not installed")
 
     def _register_labels(self, inventory: Inventory) -> None:
-        for label in self.labels:
-            inventory.register(label.anchor, "std", "label", label.url, dispname=label.title)
+        for name, (url, title) in self._labels.items():
+            inventory.register(name, "std", "label", url, dispname=title)
 
-        log.info(f"Registered {len(self.labels)} 'std:label' objects to intersphinx inventory")
+        log.info(f"Registered {len(self._labels)} 'std:label' objects to intersphinx inventory")
 
     def _register_docs(self, files: Files, inventory: Inventory) -> None:
+        """Register all files in `files` as `std:doc` items to the given `inventory`."""
+        # Mapping of `file` -> `list of redirect URLs`
         redirects = defaultdict(list)
+        # Get initial inventory size so we can report how many items we registered
         initial_len = len(inventory)
 
         if self._redirects:
+            # Invert mapping from source plugin
             for old, new in self._redirects.redirects.items():
                 redirects[new].append(old)
 
         for file in files:
+            # Ignore explicitly excluded pages as well as anything that isn't an actual docs page
+            # (this includes, e.g. SUMMARY.md)
             if not file.is_documentation_page() or file.inclusion == InclusionLevel.EXCLUDED:
                 continue
 
@@ -170,6 +230,11 @@ class LegacyLabelsPlugin(BasePlugin[LegacyLabelsConfig]):
         log.info(f"Registered {len(inventory) - initial_len} 'std:doc' objects to intersphinx inventory")
 
     def _register_file(self, names: list[str], file: File, inventory: Inventory) -> None:
+        """Register `std:doc` items to `inventory` for the given `file`.
+
+        Registers one entry for each item in `names` (typically the original file name plus any redirects).
+        Applies any configured name remaps before registering.
+        """
         dispname = typing.cast("str | None", file.page.title if file.page else None)
         for name in names:
             for pattern, sub in self.config.remap_doc_names.items():
@@ -177,41 +242,6 @@ class LegacyLabelsPlugin(BasePlugin[LegacyLabelsConfig]):
                     name = m.expand(sub)
 
             inventory.register(name, "std", "doc", file.url, dispname=dispname)
-
-
-@dataclass(frozen=True, slots=True)
-class LegacyLabel:
-    anchor: str
-    title: str | None
-    url: str
-
-    @classmethod
-    def load(cls, path: Path, use_directory_urls: bool) -> Iterator[LegacyLabel]:
-        with path.open(newline="") as file:
-            reader = csv.DictReader(file, [f.name for f in fields(cls)])
-            for row in reader:
-                row["url"] = cls._make_url(row["url"], use_directory_urls)
-                yield cls(**row)
-
-    @staticmethod
-    def _make_url(url: str, use_directory_urls: bool) -> str:
-        if use_directory_urls:
-            # Convert URL to directory_url format, assuming URL in source ends with .html
-            base, frag = urldefrag(url)
-            without_file, _, filename = base.rpartition("/")
-            # Remove `index.html` from directories
-            if filename == "index.html":
-                base = without_file
-
-            # Remove `.html` suffix
-            url = base.removesuffix(".html")
-            # Add trailing slash assuming non-empty URL
-            if url:
-                url += "/"
-            if frag:
-                url += f"#{frag}"
-
-        return url
 
 
 class MultiInventory(Inventory):
@@ -225,7 +255,7 @@ class MultiInventory(Inventory):
     """
 
     def __init__(self, src: Inventory) -> None:
-        super().__init__()
+        super().__init__(project=src.project, version=src.version)
 
         for item in src.values():
             key = f"{item.domain}:{item.role}:{item.name}"
@@ -249,3 +279,45 @@ class MultiInventory(Inventory):
             priority=priority,
             dispname=dispname,
         )
+
+
+class StdLabelExtension(Extension):
+    """Markdown extension that finds tagged labels in source files."""
+
+    def __init__(self, plugin: IntersphinxCompatPlugin):
+        super().__init__()
+        self.plugin = plugin
+        self.show = True
+
+    def extendMarkdown(self, md: Markdown) -> None:
+        md.treeprocessors.register(StdLabelTreeProcessor(self.plugin, md), "intersphinx_labels", 1)
+
+
+class StdLabelTreeProcessor(Treeprocessor):
+    """Markdown tree processor that finds tagged labels in source files."""
+
+    _HEADER_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+
+    def __init__(self, plugin: IntersphinxCompatPlugin, md: Markdown):
+        super().__init__(md)
+        self.plugin = plugin
+        self._fix_headers = False
+
+    def run(self, root: etree.Element) -> None:
+        for el in root:
+            if (el_id := el.get("id")) and self.plugin.config.label_attr in el.attrib:
+                self._fix_headers = True
+
+                name = el.get(self.plugin.config.label_attr) or el_id
+                self.plugin._pending_labels.append((el_id, name))
+
+            # This is a hacky workaround for an issue with autorefs:
+            # autorefs extracts link titles in the tree processor step, but certain substitutions
+            # aren't applied until post processing.
+            # This block ensures that text that may be used in a label title is post-processed
+            # before its extracted by autorefs.
+            if self._fix_headers and el.text and el.tag in self._HEADER_TAGS:
+                for pp in self.md.postprocessors:
+                    el.text = pp.run(el.text)
+
+            self.run(el)

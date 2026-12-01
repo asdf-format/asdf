@@ -1,4 +1,4 @@
-# Resources and resource mappings
+# Resources and resource mappings  { _label="extending_resources" }
 
 In the terminology of this library, a "resource" is a sequence of bytes associated with a URI. Currently the two types of resources recognized by [`asdf`][] are schemas and extension manifests. Both of these are YAML documents whose associated URI is expected to match the `id` property of the document.
 
@@ -95,7 +95,7 @@ uri = "asdf://example.com/example-project/schemas/nested/bar-2.3.4"
 schema = load_schema(uri)
 assert schema["id"] == uri
 ```
-
+[](){ #extending_resources_entry_points _label }
 ## Installing resources via entry points { #installing-entry-points }
 
 The [`asdf`][] package also offers an entry point for installing resource mapping plugins. This installs a package's resources automatically without requiring calls to the AsdfConfig method. The entry point is called `asdf.resource_mappings` and expects to receive a method that returns a list of [`Mapping`][collections.abc.Mapping] instances.

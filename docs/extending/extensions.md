@@ -1,4 +1,4 @@
-# Extensions
+# Extensions { _label="extending_extensions" }
 
 An ASDF "extension" is a supplement to the core ASDF specification that describes additional YAML tags, binary block compressors, or schema validators which may be used when reading and writing files. In this library, extensions implement the [`Extension`][asdf.extension.Extension] interface and can be installed manually by the user or automatically by a package using Python's entry points mechanism.
 
@@ -61,6 +61,7 @@ class FooExtension(Extension):
     converters = [FooConverter()]
 ```
 
+[](){ #extending_extensions_compressors _label }
 ### Additional block compressors { #compressors }
 
 Binary block compressors implement the [`Compressor`][asdf.extension.Compressor] interface and are included in an extension via the `compressors` property:
@@ -165,16 +166,19 @@ class FooExtension(Extension):
     ]
 ```
 
+[](){ #exposing_extension_object_internals _label }
 ### Making converted object's contents visible to `info` and `search` { #exposing-contents }
 
 If the object produced by the extension supports a class method `__asdf_traverse__` then it can be used by those tools to expose the contents of the object. That method should accept no arguments and return either a dict of attributes and their values, or a list if the object itself is list-like.
 
 Similarly a [`Converter`][asdf.extension.Converter] can implement a method `to_info` which converts an instance of one of the supported types to a dict, tuple or list of items to show during `info` and `search`. This can be useful when the supported type cannot be easily updated to add an `__asdf_traverse__` method.
 
+[](){ #extending_extensions_installing _label }
 ## Installing an extension { #installing }
 
 Once an extension is implemented, it must be installed so that the [`asdf`][] library knows to use it. There are two options for installing an extension: manually per session using [`AsdfConfig`][asdf.config.AsdfConfig], or automatically for every session using the `asdf.extensions` entry point
 
+[](){ #extending_extensions_installing_asdf_config _label }
 ### Installing extensions via AsdfConfig { #from-config }
 
 The simplest way to install an extension is to add it at runtime using the [`AsdfConfig.add_extension`][asdf.config.AsdfConfig.add_extension] method. For example, the following code defines and installs a minimal extension:
@@ -193,6 +197,7 @@ asdf.get_config().add_extension(FooExtension())
 
 Now the extension will be available when working with ASDF files, but only for the duration of the current Python session.
 
+[](){ #extending_extensions_installing_entry_points _label }
 ### Installing extensions via entry points { #from-entry-point }
 
 The [`asdf`][] package also offers an entry point for installing extensions This registers a package's extensions automatically on package install without requiring calls to the AsdfConfig method. The entry point is called `asdf.extensions` and expects to receive a method that returns a list of `Extension` instances.
@@ -231,6 +236,7 @@ It is important to consider the order of extensions registered via the entry poi
 
 For the good of [`asdf`][] users everywhere, it's important that entry point methods load as quickly as possible. All extensions must be loaded before reading an ASDF file, so any entry point method that lingers will introduce a delay to the initial call to [`asdf.open`][]. For that reason, we recommend that extension authors minimize the number of imports that occur in the module containing the entry point method, particularly imports of modules outside of the Python standard library or [`asdf`][] itself.
 
+[](){ #extending_extensions_manifest _label }
 ## Populating an extension from a manifest { #from-manifest }
 
 An "extension manifest" is a language-independent description of an ASDF extension (little 'e') that includes information such as the extension URI, list of tags, ASDF Standard requirement, etc. Instructions on writing a manifest can be found in *[Extension manifests](manifests.md)*, but once written, we'll still need a Python Extension (big 'E') whose content mirrors the manifest. Rather than duplicate that information in Python code, we recommend use of the [`ManifestExtension`][asdf.extension.ManifestExtension] class, which reads a manifest and maps its content to the appropriate Extension interface properties.
@@ -289,6 +295,7 @@ def get_extensions():
 
 This is not as inefficient as it might seem, since the [`asdf`][] library only calls the method once and reuses a cached result thereafter.
 
+[](){ #extending_versioning_extensions _label }
 ## Versioning extensions
 
 As asdf relies on extensions to provide support for serializing and deserializing many custom objects it is important that extension authors consider backwards compatibility when making changes to schemas, converters and extensions. Breaking backwards compatibility without providing support for previous versions can result in unreadable files.

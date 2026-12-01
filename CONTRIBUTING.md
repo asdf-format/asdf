@@ -1,5 +1,3 @@
-# Contributing
-
 We welcome feedback and contributions of all kinds. Contributions of code, documentation, or general feedback are all appreciated. This package follows the ASDF-format [Code Of Conduct](CODE_OF_CONDUCT.md) and strives to provide a welcoming community to all of our users and contributors.
 
 New to GitHub or open source projects? If you are unsure about where to start or haven't used GitHub before, please feel free to contact the package maintainers.

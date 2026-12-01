@@ -1,4 +1,4 @@
-# Common use cases
+# Common use cases  { _label="extending_use_cases" }
 
 This section is intended as a kind of index to the rest of the "Extending ASDF" documentation. Here we list common use cases and link to the relevant documentation sections that are needed to get the job done.
 

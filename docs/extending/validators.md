@@ -1,4 +1,4 @@
-# Validators
+# Validators  { _label="extending_validators" }
 
 The [`Validator`][asdf.extension.Validator] interface provides support for a custom ASDF schema property. The Validator identifies the schema property and tag(s) that it works on and provides a method for doing the work of validation.
 

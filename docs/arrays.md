@@ -162,7 +162,7 @@ ff.write_to("all_inline.asdf", all_array_storage="inline")
 
 For automatic management of the array storage type based on number of elements, see the [`array_inline_threshold` config option](/config.md#array_inline_threshold).
 
-## Saving external arrays { #exploded }
+## Saving external arrays { #exploded _label }
 
 ASDF files may also be saved in "exploded form", which creates multiple files corresponding to the following data items:
 
@@ -380,7 +380,7 @@ af.write_to("same.asdf")
 af.write_to("different.asdf", all_array_compression="lz4")
 ```
 
-## Memory mapping { #memory-mapping }
+## Memory mapping { #memory-mapping _label="memory_mapping" }
 
 When enabled, array data can be memory mapped using [`numpy.memmap`][]. This allows for the efficient use of memory even when reading files with very large arrays.
 

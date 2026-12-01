@@ -1,4 +1,4 @@
-# Overview
+# Overview { _label }
 
 Let's start by taking a look at a few basic ASDF use cases. This will introduce you to some of the core features of ASDF and will show you how to get started with using ASDF in your own projects.
 
@@ -50,6 +50,6 @@ A rendering of the binary data contained in the file can be found below. Observe
 
 --8<-- "README.md:compress-file"
 
-## Reading Files { #reading-files }
+## Reading Files { #reading-files _label="overview_reading" }
 
 --8<-- "README.md:read-file"

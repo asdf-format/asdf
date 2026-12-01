@@ -1,4 +1,4 @@
-# Installation
+# Installation { _label }
 
 There are several different ways to install the [`asdf`][] package. Each is described in detail below.
 

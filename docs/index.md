@@ -1,4 +1,4 @@
-# ASDF - Advanced Scientific Data Format
+# ASDF - Advanced Scientific Data Format { _label="asdf" }
 
 --8<-- "README.md:badges"
 
@@ -16,7 +16,7 @@
 [toctree config.md depth=2]
 [toctree asdf_tool.md depth=2]
 
-## Extending ASDF
+## Extending ASDF  { _label="extending" }
 [toctree extending/use_cases.md depth=2]
 [toctree extending/uris.md depth=2]
 [toctree extending/schemas.md depth=2]

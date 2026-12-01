@@ -1,4 +1,4 @@
-# Deprecations
+# Deprecations { _label }
 
 ## Version 3.3
 
@@ -41,6 +41,7 @@ ASDF 2.15 introduced many new [`asdf.exceptions.AsdfDeprecationWarning`][] messa
 
 These are intended to highlight use of features that we will likely remove in the next major version of ASDF (see our *[Release Cycle and Major Dependency Support Policy](release_and_support.md)* for more details about our versioning, compatibility and support policy).
 
+[](){ #legacy_extension_api_deprecation _label }
 ### Legacy Extension API Deprecation { #legacy-extension-api }
 
 A large number of [`asdf.exceptions.AsdfDeprecationWarning`][] messages appear related to use of the `legacy extension api`. Some examples include:
@@ -68,12 +69,14 @@ A large number of [`asdf.exceptions.AsdfDeprecationWarning`][] messages appear r
 
 This deprecated api is replaced by new-style [converters](extending/converters.md), [extensions](extending/extensions.md) and [validators](extending/validators.md). [asdf-astropy](https://asdf-astropy.readthedocs.io/en/latest/) is a useful example package that uses these new-style extension api.
 
+[](){ #asdf_in_fits_deprecation _label }
 ### ASDF-in-FITS Deprecation { #asdf-in-fits }
 
 Support for `AsdfInFits` (including the `asdf.fits_embed` module) is deprecated. Code using this format can migrate to using [`stdatamodels`][] which contains functions to read and write AsdfInFits files (see [AsdfInFits]({{ stdatamodels }}/asdf_in_fits.html) for migration information).
 
 Without support for `fits_embed.AsdfInFits` the `extract` and `remove-hdu` commands for [asdftool](asdf_tool.md) are no longer usable and are deprecated.
 
-### asdf.tests.helpers Deprecation { #tests-helpers-deprecation }
+[](){ #tests_helpers_deprecation _label }
+### asdf.tests.helpers Deprecation
 
 Use of `asdf.tests.helpers` is deprecated. Please see [`asdf.testing.helpers`][] for alternative functions to aid in testing.

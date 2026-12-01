@@ -1,4 +1,4 @@
-# Command line tool
+# Command line tool { _label="asdf_tool" }
 
 [`asdf`][] includes a command-line tool,
 `asdftool` that performs a number of useful operations:
