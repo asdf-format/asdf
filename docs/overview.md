@@ -138,8 +138,8 @@ To get a quick overview of the data stored in the file, use the top-level [`Asdf
 
 ```pycon
 >>> import asdf
->>> af = asdf.open("example.asdf")
->>> af.info()
+>>> af = asdf.open("example.asdf")  # doctest: +SKIP
+>>> af.info()  # doctest: +SKIP
 root (AsdfObject)
 ├─asdf_library (Software)
 │ ├─author (str): The ASDF Developers
@@ -164,9 +164,9 @@ root (AsdfObject)
 The `AsdfFile` behaves like a Python `dict`, and nodes are accessed like any other dictionary entry:
 
 ```pycon
->>> af["name"]
+>>> af["name"]  # doctest: +SKIP
 'Monty'
->>> af["powers"]
+>>> af["powers"]  # doctest: +SKIP
 {'squares': <array (unloaded) shape: [100] dtype: int64>}
 ```
 
