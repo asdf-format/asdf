@@ -52,7 +52,7 @@ jobs:
           # Need tags for dynamic versioning
           fetch-depth: 0
           persist-credentials: false
-    - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v9.0.0 # zizmor: ignore[cache-poisoning] this workflow doesn't publish any artifacts
+    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v9.0.0 # zizmor: ignore[cache-poisoning] this workflow doesn't publish any artifacts
     - uses: wntrblm/nox@afa3983bbac3143bab5c8406244327581f76a3d7 # 2026.10.20
     - run: nox -v -s "${MATRIX_SESSION}"
       env:
