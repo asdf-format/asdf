@@ -1,42 +1,52 @@
+from __future__ import annotations
+
 from io import BytesIO
+from typing import TYPE_CHECKING, Any
 
 from asdf._asdf import AsdfFile, open_asdf
 from asdf.util import NOT_SET
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from asdf.extension import ExtensionLike
+    from asdf.tags.core import AsdfObject
+    from asdf.typing import ArrayStorage, Compression, FileLike, TreeKey
 
 __all__ = ["dump", "dumps", "load", "loads"]
 
 
 def dump(
-    tree,
-    fp,
+    tree: Mapping[TreeKey, Any] | AsdfFile,
+    fp: FileLike,
     *,
-    version=None,
-    extensions=None,
-    all_array_storage=NOT_SET,
-    all_array_compression=NOT_SET,
-    compression_kwargs=NOT_SET,
-    pad_blocks=False,
-    custom_schema=None,
-    write_checksums=True,
-):
+    version: str | None = None,
+    extensions: ExtensionLike | Sequence[ExtensionLike] | None = None,
+    all_array_storage: ArrayStorage | NOT_SET = NOT_SET,
+    all_array_compression: Compression | NOT_SET = NOT_SET,
+    compression_kwargs: dict[str, Any] | NOT_SET = NOT_SET,
+    pad_blocks: bool | float = False,
+    custom_schema: str | None = None,
+    write_checksums: bool = True,
+) -> None:
     """
     Write a tree to an ASDF file.
 
     Parameters
     ----------
-    tree : object
+    tree :
         The tree to dump.
 
     fp : str or file-like object
         A file-like object to write the ASDF data to.
 
-    version : str, optional
+    version :
         Version of the ASDF core schemas to use.  If not specified, the default
         version will be used.
 
-    extensions : object, optional
+    extensions :
         Additional extensions to use when reading and writing the file.
-        May be an `asdf.extension.Extension` or a `list` of extensions.
+        May be an extension or list of extensions.
 
     all_array_storage : string, optional
         If provided, override the array storage type of all blocks.
@@ -47,16 +57,16 @@ def dump(
     compression_kwargs : dict, optional
         If provided, override the compression parameters of all blocks.
 
-    pad_blocks : bool, optional
+    pad_blocks :
         If provided, pad all blocks to the nearest multiple of the block size.
 
-    custom_schema : str, optional
+    custom_schema :
         Path to a custom schema file that will be used for a secondary
         validation pass. This can be used to ensure that particular ASDF
         files follow custom conventions beyond those enforced by the
         specification.
 
-    write_checksums: bool, optional
+    write_checksums:
         Compute and write block checksums to the file.
     """
     AsdfFile(tree, custom_schema=custom_schema, extensions=extensions).write_to(
@@ -71,32 +81,32 @@ def dump(
 
 
 def dumps(
-    tree,
+    tree: Mapping[TreeKey, Any] | AsdfFile,
     *,
-    version=None,
-    extensions=None,
-    all_array_storage=NOT_SET,
-    all_array_compression=NOT_SET,
-    compression_kwargs=NOT_SET,
-    pad_blocks=False,
-    custom_schema=None,
-    write_checksums=True,
-):
+    version: str | None = None,
+    extensions: ExtensionLike | Sequence[ExtensionLike] | None = None,
+    all_array_storage: ArrayStorage | NOT_SET = NOT_SET,
+    all_array_compression: Compression | NOT_SET = NOT_SET,
+    compression_kwargs: dict[str, Any] | NOT_SET = NOT_SET,
+    pad_blocks: bool | float = False,
+    custom_schema: str | None = None,
+    write_checksums: bool = True,
+) -> bytes:
     """
     Write tree to a string.
 
     Parameters
     ----------
-    tree : object
+    tree :
         The tree to dump.
 
-    version : str, optional
+    version :
         Version of the ASDF core schemas to use.  If not specified, the default
         version will be used.
 
-    extensions : object, optional
+    extensions :
         Additional extensions to use when reading and writing the file.
-        May be an `asdf.extension.Extension` or a `list` of extensions.
+        May be an extension or list of extensions.
 
     all_array_storage : string, optional
         If provided, override the array storage type of all blocks.
@@ -107,21 +117,21 @@ def dumps(
     compression_kwargs : dict, optional
         If provided, override the compression parameters of all blocks.
 
-    pad_blocks : bool, optional
+    pad_blocks :
         If provided, pad all blocks to the nearest multiple of the block size.
 
-    custom_schema : str, optional
+    custom_schema :
         Path to a custom schema file that will be used for a secondary
         validation pass. This can be used to ensure that particular ASDF
         files follow custom conventions beyond those enforced by the
         specification.
 
-    write_checksums: bool, optional
+    write_checksums:
         Compute and write block checksums to the file.
 
     Returns
     -------
-    str
+    :
         The ASDF data as a string.
     """
     buff = BytesIO()
@@ -140,7 +150,14 @@ def dumps(
     return buff.getvalue()
 
 
-def load(fp, *, uri=None, validate_checksums=False, extensions=None, custom_schema=None):
+def load(
+    fp: FileLike,
+    *,
+    uri: str | None = None,
+    validate_checksums: bool = False,
+    extensions: ExtensionLike | Sequence[ExtensionLike] | None = None,
+    custom_schema: str | None = None,
+) -> AsdfObject:
     """
     Load the ASDF tree from a file-like object.
 
@@ -149,20 +166,20 @@ def load(fp, *, uri=None, validate_checksums=False, extensions=None, custom_sche
     fp : str or file-like object
         A file-like object to read the ASDF data from.
 
-    uri : str, optional
+    uri :
         The URI for this ASDF file.  Used to resolve relative
         references against.  If not provided, will be
         automatically determined from the associated file object,
-        if possible and if created from `asdf.open`.
+        if possible and if created from [`asdf.open`][].
 
-    validate_checksums : bool, optional
+    validate_checksums :
         If `True`, validate the blocks against their checksums.
 
-    extensions : object, optional
+    extensions :
         Additional extensions to use when reading and writing the file.
-        May be an `asdf.extension.Extension` or a `list` of extensions.
+        May be an extension or list of extensions.
 
-    custom_schema : str, optional
+    custom_schema :
         Path to a custom schema file that will be used for a secondary
         validation pass. This can be used to ensure that particular ASDF
         files follow custom conventions beyond those enforced by the
@@ -186,29 +203,36 @@ def load(fp, *, uri=None, validate_checksums=False, extensions=None, custom_sche
         return af.tree
 
 
-def loads(asdf_string, *, uri=None, validate_checksums=False, extensions=None, custom_schema=None):
+def loads(
+    asdf_string: bytes,
+    *,
+    uri: str | None = None,
+    validate_checksums: bool = False,
+    extensions: ExtensionLike | Sequence[ExtensionLike] | None = None,
+    custom_schema: str | None = None,
+) -> AsdfObject:
     """
     Load the ASDF tree from a string..
 
     Parameters
     ----------
-    asdf_string : str
+    asdf_string :
         A string containing ASDF data.
 
-    uri : str, optional
+    uri :
         The URI for this ASDF file.  Used to resolve relative
         references against.  If not provided, will be
         automatically determined from the associated file object,
-        if possible and if created from `asdf.open`.
+        if possible and if created from [`asdf.open`][].
 
-    validate_checksums : bool, optional
+    validate_checksums :
         If `True`, validate the blocks against their checksums.
 
-    extensions : object, optional
+    extensions :
         Additional extensions to use when reading and writing the file.
-        May be an `asdf.extension.Extension` or a `list` of extensions.
+        May be an extension or list of extensions.
 
-    custom_schema : str, optional
+    custom_schema :
         Path to a custom schema file that will be used for a secondary
         validation pass. This can be used to ensure that particular ASDF
         files follow custom conventions beyond those enforced by the

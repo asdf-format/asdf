@@ -202,7 +202,7 @@ PendingValue = _PendingValue()
 class _RemoveNode:
     """
     Class of the RemoveNode singleton instance.  This instance is used
-    as a signal for `asdf.treeutil.walk_and_modify` to remove the
+    as a signal for [`walk_and_modify`][] to remove the
     node received by the callback.
     """
 

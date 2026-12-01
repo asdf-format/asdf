@@ -79,7 +79,7 @@ class ArrayCallback(Protocol[_Array_co]):
 
 
 BlockDataCallback = ArrayCallback[ByteArray1D]
-"""A callback that returns a `ByteArray1D`"""
+"""A callback that returns a [`ByteArray1D`][]"""
 
 
 class BlockAttrCallback(ArrayCallback[ByteArray1D], Protocol):

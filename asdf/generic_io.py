@@ -4,7 +4,7 @@ stream types available to Python so that they are always used in the
 most efficient way.
 
 The classes in this module should not be instantiated directly, but
-instead, one should use the factory function `get_file`.
+instead, one should use the factory function [`get_file`][].
 """
 
 from __future__ import annotations
@@ -204,7 +204,7 @@ class GenericFile:
     of file in the most efficient way possible.
 
     This class should not be instantiated directly, but instead the
-    factory function `get_file` should be used to get the correct
+    factory function [`get_file`][] should be used to get the correct
     subclass for the given file-like object.
     """
 
@@ -220,13 +220,12 @@ class GenericFile:
             Must be ``"r"`` (read), ``"w"`` (write), or ``"rw"``
             (read/write).
 
-        close : bool, optional
+        close :
             When ``True``, close the given ``fd`` in the ``__exit__``
             method, i.e. at the end of the with block.  Should be set
             to ``True`` when this object "owns" the file object.
-            Default: ``False``.
 
-        uri : str, optional
+        uri :
             The file path or URI used to open the file.  This is used
             to resolve relative URIs when the file refers to external
             sources.
@@ -297,7 +296,7 @@ class GenericFile:
         bytes are returned as a `bytes` object. An empty `bytes`
         object is returned when EOF is encountered immediately.
 
-        Only available if `readable` returns `True`.
+        Only available if [`readable`][] returns `True`.
         """
         # On Python 3, reading 0 bytes from a socket causes it to stop
         # working, so avoid doing that at all costs.
@@ -328,7 +327,7 @@ class GenericFile:
         buffering, the string may not actually show up in the file
         until the flush() or close() method is called.
 
-        Only available if `writable` returns `True`.
+        Only available if [`writable`][] returns `True`.
         """
         self._fd.write(content)
 
@@ -373,15 +372,15 @@ class GenericFile:
 
     def seek(self, offset: int, whence: int = 0) -> int:
         """
-        Set the file's current position.  Only available if `seekable`
+        Set the file's current position.  Only available if [`seekable`][]
         returns `True`.
 
         Parameters
         ----------
-        offset : integer
+        offset :
             Offset, in bytes.
 
-        whence : integer, optional
+        whence :
             The ``whence`` argument is optional and defaults to
             SEEK_SET or 0 (absolute file positioning); other values
             are SEEK_CUR or 1 (seek relative to the current
@@ -394,7 +393,7 @@ class GenericFile:
     def tell(self) -> int:
         """
         Return the file's current position, in bytes.  Only available
-        in `seekable` returns `True`.
+        if [`seekable`][] returns `True`.
         """
         return self._fd.tell()
 
@@ -434,8 +433,8 @@ class GenericFile:
 
     def seekable(self) -> bool:
         """
-        Returns `True` if the file supports random access (`seek` and
-        `tell`).
+        Returns `True` if the file supports random access ([`seek`][] and
+        [`tell`][]).
         """
         return False
 
@@ -699,7 +698,7 @@ class GenericFile:
 
 class GenericWrapper:
     """
-    A wrapper around a `GenericFile` object so that closing only
+    A wrapper around a [`GenericFile`][] object so that closing only
     happens in the very outer layer.
     """
 
@@ -861,8 +860,8 @@ class RealFile(RandomAccessFile):
 
 class MemoryIO(RandomAccessFile):
     """
-    Handles random-access memory buffers, mainly `io.BytesIO` and
-    `StringIO.StringIO`.
+    Handles random-access memory buffers, mainly [`BytesIO`][io.BytesIO] and
+    [`StringIO`][io.StringIO].
     """
 
     def __init__(self, fd, mode: FileMode, uri: str | None = None, inner_fd=None):
@@ -917,7 +916,7 @@ def get_file(
     close: bool = False,
 ) -> GenericFile:
     """
-    Returns a `GenericFile` instance suitable for wrapping the given
+    Returns a [`GenericFile`][] instance suitable for wrapping the given
     object ``init``.
 
     If passed an already open file-like object, it must be opened for
@@ -931,15 +930,15 @@ def get_file(
 
         - A ``bytes`` or ``unicode`` file path or ``file:`` or ``http:``
           url.
-        - An `io.IOBase` object (the default file object on Python 3).
-        - A `GenericFile` instance, in which case it is wrapped in a
+        - An [`IOBase`][io.IOBase] object (the default file object on Python 3).
+        - A [`GenericFile`][] instance, in which case it is wrapped in a
           ``GenericWrapper`` instance, so that the file is closed when
           only when the final layer is unwrapped.
 
     mode : str
         Must be one of ``"r"``, ``"w"`` or ``"rw"``.
 
-    uri : str
+    uri :
         Sets the base URI of the file object.  This will be used to
         resolve any relative URIs contained in the file.  This is
         redundant if ``init`` is a ``bytes`` or ``unicode`` object (since it
@@ -947,13 +946,9 @@ def get_file(
         ``init`` refers to a regular filesystem file.  It is not required
         if URI resolution is not used in the file.
 
-    close : bool
+    close :
         If ``True``, closes the underlying file handle when this object is
         closed. Defaults to ``False``.
-
-    Returns
-    -------
-    fd : GenericFile
 
     Raises
     ------

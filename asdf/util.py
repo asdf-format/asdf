@@ -57,8 +57,8 @@ def load_yaml(init, tagged=False):
     init : filename or file-like
         If file-like this must be opened in binary mode.
 
-    tagged: bool, optional
-        Return tree with instances of `asdf.tagged.Tagged` this
+    tagged : bool, optional
+        Return tree with instances of [`Tagged`][asdf.tagged.Tagged] this
         can be helpful if the yaml tags are of interest.
         If False, the tree will only contain basic python types
         (see the pyyaml ``BaseLoader`` documentation).
