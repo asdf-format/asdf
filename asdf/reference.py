@@ -106,7 +106,7 @@ class Reference:
 def find_references(tree, ctx):
     """
     Find all of the JSON references in the tree, and convert them into
-    `Reference` objects.
+    [`Reference`][] objects.
     """
 
     def do_find(tree):

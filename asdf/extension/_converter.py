@@ -1,6 +1,6 @@
 """
 Support for Converter, the new API for serializing custom
-types.  Will eventually replace the `asdf.types` module.
+types.  Will eventually replace the [`asdf.types`][] module.
 """
 
 from __future__ import annotations
@@ -28,21 +28,18 @@ class Converter(Protocol[_T, _Node]):
     Abstract base class for plugins that convert nodes from the
     parsed YAML tree into custom objects, and vice versa.
 
-    Implementing classes must provide the `tags` and `types`
-    properties and `to_yaml_tree` and `from_yaml_tree` methods.
+    Implementing classes must provide the [`tags`][] and [`types`][]
+    properties and [`to_yaml_tree`][] and [`from_yaml_tree`][] methods.
     The ``select_tag`` method is optional.
 
-    If implemented, ``select_tag`` should accept 3 parameters
+    If implemented, ``select_tag`` should accept 3 parameters:
 
-        obj : object
-            Instance of the custom type being converted.  Guaranteed
-            to be an instance of one of the types listed in the
-            `types` property.
-        tags : list of str
-            List of active tags to choose from.  Guaranteed to match
-            one of the tag patterns listed in the 'tags' property.
-        ctx : asdf.extension.SerializationContext
-            Context of the current serialization request.
+    | Name | Type | Description |
+    | ---- | ---- | ----------- |
+    | `obj`  | `object`      | Instance of the custom type being converted. Guaranteed to be an instance of one of the types listed in the [`types`][] property. |
+    | `tags` | `list of str` | List of active tags to choose from. Guaranteed to match one of the tag patterns listed in the [`tags`][] property. |
+    | `ctx`  | [`SerializationContext`][] | Context of the current serialization request. |
+
 
     and return a str, the selected tag (should be one of tags) or
     `None` which will trigger the result of ``to_yaml_tree`` to be
@@ -51,13 +48,13 @@ class Converter(Protocol[_T, _Node]):
     The ``lazy`` attribute is optional. If ``True`` asdf will
     pass "lazy" objects to the converter. If ``False`` (or not
     defined) asdf will convert all child objects before calling
-    `from_yaml_tree`.
+    [`from_yaml_tree`][].
 
     The ``to_info`` method is optional. If implemented it must
-    accept 1 parameter ``obj` which is a tree node/custom
+    accept 1 parameter ``obj`` which is a tree node/custom
     object and return a container (list, tuple, dict) containing
     information about that object to display during ``AsdfFile.info``.
-    """
+    """  # noqa: E501
 
     @property
     @abc.abstractmethod
@@ -65,7 +62,7 @@ class Converter(Protocol[_T, _Node]):
         """
         Get the YAML tags that this converter is capable of
         handling.  URI patterns are permitted, see
-        `asdf.util.uri_match` for details.
+        [`uri_match`][asdf.util.uri_match] for details.
 
         Returns
         -------
@@ -109,7 +106,7 @@ class Converter(Protocol[_T, _Node]):
         ----------
         obj : object
             Instance of a custom type to be serialized.  Guaranteed to
-            be an instance of one of the types listed in the `types`
+            be an instance of one of the types listed in the [`types`][]
             property.
         tag : str
             The tag identifying the YAML type that ``obj`` should be
@@ -133,8 +130,8 @@ class Converter(Protocol[_T, _Node]):
         For container types received by this method (dict or list),
         the children of the container will have already been converted
         by prior calls to from_yaml_tree implementations unless
-        ``lazy_tree`` was set to ``True`` for `asdf.open`. With a lazy
-        tree the container types will be `asdf.lazy_nodes` (which act
+        ``lazy_tree`` was set to ``True`` for [`asdf.open`][]. With a lazy
+        tree the container types will be [`asdf.lazy_nodes`][] (which act
         like dict or list but convert child objects when accessed).
 
         Note on circular references: trees that reference themselves
@@ -148,15 +145,15 @@ class Converter(Protocol[_T, _Node]):
         ----------
         node : dict or list or str
             The YAML node to convert.
-        tag : str
+        tag :
             The YAML tag of the object being converted.
-        ctx : asdf.extension.SerializationContext
+        ctx :
             The context of the current deserialization request.
 
         Returns
         -------
         object
-            An instance of one of the types listed in the `types` property,
+            An instance of one of the types listed in the [`types`][] property,
             or a generator that yields such an instance.
         """
         ...
@@ -164,7 +161,7 @@ class Converter(Protocol[_T, _Node]):
 
 class ConverterProxy(Generic[_T, _Node], Converter[_T, _Node]):
     """
-    Proxy that wraps a `Converter` and provides default
+    Proxy that wraps a [`Converter`][] and provides default
     implementations of optional methods.
     """
 
@@ -292,7 +289,7 @@ class ConverterProxy(Generic[_T, _Node], Converter[_T, _Node]):
 
         Parameters
         ----------
-        tree : dict or list or str
+        node : dict or list or str
             The YAML node to convert.
         tag : str
             The YAML tag of the object being converted.
