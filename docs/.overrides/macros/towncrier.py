@@ -27,12 +27,13 @@ Example output:
 
 from __future__ import annotations
 
-import logging
 import re
 import shutil
 import subprocess
 
-log = logging.getLogger("properdocs.plugins.towncrier")
+from properdocs.plugins import get_plugin_logger
+
+log = get_plugin_logger("towncrier")
 
 _NO_CHANGE_RE = re.compile(r"^No significant changes.\s+\Z", flags=re.MULTILINE)
 

@@ -73,7 +73,6 @@ substitution templates. These can be used to modify the names of exported `std:d
 from __future__ import annotations
 
 import importlib.metadata
-import logging
 import re
 import typing
 from collections import defaultdict
@@ -86,7 +85,7 @@ from markdown.extensions import Extension  # pyrefly: ignore[untyped-import]
 from markdown.treeprocessors import Treeprocessor  # pyrefly: ignore[untyped-import]
 from mkdocstrings import Inventory, InventoryItem
 from properdocs.config.base import Config
-from properdocs.plugins import BasePlugin
+from properdocs.plugins import BasePlugin, get_plugin_logger
 from properdocs.structure.files import File, InclusionLevel
 
 if typing.TYPE_CHECKING:
@@ -101,8 +100,9 @@ if typing.TYPE_CHECKING:
     from properdocs.structure.files import Files
     from properdocs.structure.pages import Page
 
-log = logging.getLogger("properdocs.plugins.intersphinx_compat")
+# log = logging.getLogger("properdocs.plugins.intersphinx_compat")
 PLUGIN_KEY = "intersphinx_compat"
+log = get_plugin_logger(PLUGIN_KEY)
 
 
 def on_config(config: ProperDocsConfig) -> None:
