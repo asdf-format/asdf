@@ -108,10 +108,10 @@ More information on the ASDF file format itself can be found [here](https://asdf
 
 ## License
 
-ASDF is licensed under a BSD 3-clause style license. See [LICENSE](https://github.com/asdf-format/asdf/blob/main/LICENSE) for the [licenses folder](https://github.com/asdf-format/asdf/tree/main/licenses) for licenses for any included software.
+ASDF is licensed under a BSD 3-clause style license. See [LICENSE](LICENSE) for the [licenses folder](licenses/) for licenses for any included software.
 
 ## Contributing
 
-We welcome feedback and contributions to the project. Contributions of code, documentation, or general feedback are all appreciated. Please follow the [contributing guidelines](https://github.com/asdf-format/asdf/blob/main/CONTRIBUTING.rst) to submit an issue or a pull request.
+We welcome feedback and contributions to the project. Contributions of code, documentation, or general feedback are all appreciated. Please follow the [contributing guidelines](CONTRIBUTING.md) to submit an issue or a pull request.
 
 We strive to provide a welcoming community to all of our users by abiding to the [Code of Conduct](https://github.com/asdf-format/asdf?tab=coc-ov-file).
