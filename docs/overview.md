@@ -75,31 +75,32 @@ If we open the newly created file's metadata section, we can see some of the key
 
 ``` yaml
 #ASDF 1.0.0
-#ASDF_STANDARD 1.2.0
+#ASDF_STANDARD 1.6.0
 %YAML 1.1
 %TAG ! tag:stsci.edu:asdf/
 --- !core/asdf-1.1.0
-asdf_library: !core/software-1.0.0 {author: The ASDF Developers, homepage: 'http://github.com/asdf-format/asdf',
-  name: asdf, version: 2.0.0}
+asdf_library: !core/software-1.0.0 {author: The ASDF Developers, homepage: 'http://github.com/asdf-format/asdf', name: asdf, version: 5.3.0}
 history:
   extensions:
   - !core/extension_metadata-1.0.0
-    extension_class: asdf.extension.BuiltinExtension
-    software: {name: asdf, version: 2.0.0}
+    extension_class: asdf.extension._manifest.ManifestExtension
+    extension_uri: asdf://asdf-format.org/core/extensions/core-1.6.0
+    manifest_software: !core/software-1.0.0 {name: asdf_standard, version: 1.5.0}
+    software: !core/software-1.0.0 {name: asdf, version: 5.3.0}
 foo: 42
 name: Monty
 powers:
-  squares: !core/ndarray-1.0.0
+  squares: !core/ndarray-1.1.0
     source: 1
     datatype: int64
     byteorder: little
     shape: [100]
-random: !core/ndarray-1.0.0
+random: !core/ndarray-1.1.0
   source: 2
   datatype: float64
   byteorder: little
   shape: [100]
-sequence: !core/ndarray-1.0.0
+sequence: !core/ndarray-1.1.0
   source: 0
   datatype: int64
   byteorder: little
