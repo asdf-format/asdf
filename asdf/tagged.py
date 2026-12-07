@@ -1,11 +1,11 @@
 """
 This file manages a transient representation of the tree made up of
 simple Python data types (lists, dicts, scalars) wrapped inside of
-`Tagged` subclasses, which add a ``tag`` attribute to hold the
+[`Tagged`][] subclasses, which add a ``tag`` attribute to hold the
 associated YAML tag.
 
 Below "basic data types" refers to the basic built-in data types
-defined in the core YAML specification.  "Custom data types" are
+defined in the core YAML specification. "Custom data types" are
 specialized tags that are added by ASDF or third-parties that are not
 in the YAML specification.
 
@@ -14,14 +14,14 @@ schema, which only understands basic Python data types, not the
 ``Nodes`` that ``pyyaml`` uses as its intermediate representation.
 However, basic Python data types do not preserve the tag information
 from the YAML file that we need later to convert elements to custom
-data types.  Therefore, the approach here is to wrap those basic types
-inside of `Tagged` objects long enough to run through the asdf._jsonschema
+data types. Therefore, the approach here is to wrap those basic types
+inside of [`Tagged`][] objects long enough to run through the `asdf._jsonschema`
 validator, and then convert to custom data types and throwing away the
 tag annotations in the process.
 
 Upon writing, the custom data types are first converted to basic
-Python data types wrapped in `Tagged` objects.  The tags assigned to
-the ``Tagged`` objects are then used to write tags to the YAML file.
+Python data types wrapped in [`Tagged`][] objects. The tags assigned to
+the [`Tagged`][] objects are then used to write tags to the YAML file.
 
 All of this is an implementation detail of the our custom YAML loader
 and dumper (``yamlutil.AsdfLoader`` and ``yamlutil.AsdfDumper``) and

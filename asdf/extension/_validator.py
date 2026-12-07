@@ -30,7 +30,7 @@ class Validator(abc.ABC):
     def tags(self) -> Iterable[str]:
         """
         Get the YAML tags that are appropriate to this validator.
-        URI patterns are permitted, see `asdf.util.uri_match` for details.
+        URI patterns are permitted, see [`uri_match`][asdf.util.uri_match] for details.
 
         Returns
         -------

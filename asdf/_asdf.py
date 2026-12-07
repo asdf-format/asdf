@@ -74,29 +74,28 @@ class AsdfFile:
             The main tree data in the ASDF file.  Must conform to the
             ASDF schema.
 
-        uri : str, optional
+        uri :
             The URI for this ASDF file.  Used to resolve relative
             references against.  If not provided, will be
             automatically determined from the associated file object,
-            if possible and if created from `asdf.open`.
+            if possible and if created from [`asdf.open`][].
 
-        extensions : object, optional
+        extensions :
             Additional extensions to use when reading and writing the file.
-            May be an `asdf.extension.Extension` or a `list` of extensions.
+            May be an extension or a list of extensions.
 
-        version : str, optional
+        version :
             The ASDF core schemas version.  If not provided, defaults to the
-            configured default version.  See `asdf.config.AsdfConfig.default_version`.
+            [configured default version][asdf.config.AsdfConfig.default_version].
 
-        ignore_unrecognized_tag : bool, optional
-            When `True`, do not raise warnings for unrecognized tags. Set to
-            `False` by default.
+        ignore_unrecognized_tag :
+            When `True`, do not raise warnings for unrecognized tags.
 
-        memmap : bool, optional
+        memmap :
             When `True`, when reading files, attempt to memmap underlying data
-            arrays when possible. Defaults to ``False``.
+            arrays when possible.
 
-        lazy_load : bool, optional
+        lazy_load :
             When `True` and the underlying file handle is seekable, data
             arrays will only be loaded lazily: i.e. when they are accessed
             for the first time. In this case the underlying file must stay
@@ -104,7 +103,7 @@ class AsdfFile:
             all data arrays to be loaded up front, which means that they
             can be accessed even after the underlying file is closed.
 
-        custom_schema : str, optional
+        custom_schema :
             Path to a custom schema file that will be used for a secondary
             validation pass. This can be used to ensure that particular ASDF
             files follow custom conventions beyond those enforced by the
@@ -360,12 +359,12 @@ class AsdfFile:
     ) -> list[ExtensionProxy]:
         """
         Validate a list of extensions requested by the user
-        add missing extensions registered with the current `AsdfConfig`.
+        add missing extensions registered with the current [`AsdfConfig`][].
 
         Parameters
         ----------
-        extensions : object
-            May be an `asdf.extension.Extension` or a `list` of extensions.
+        extensions :
+            May be an extension or a list of extensions.
 
         Returns
         -------
@@ -404,7 +403,7 @@ class AsdfFile:
 
         Parameters
         ----------
-        serialization_context : asdf.extension.SerializationContext
+        serialization_context :
             The context that was used to serialize the tree.
         """
         if serialization_context.version < versioning.NEW_HISTORY_FORMAT_MIN_VERSION:
@@ -469,7 +468,7 @@ class AsdfFile:
 
     def close(self) -> None:
         """
-        Close the file handles associated with the `asdf.AsdfFile`.
+        Close the file handles associated with the [`AsdfFile`][].
         """
         if self._fd and not self._closed:
             # This is ok to always do because GenericFile knows
@@ -501,7 +500,7 @@ class AsdfFile:
     @property
     def uri(self) -> str | None:
         """
-        Get the URI associated with the `AsdfFile`.
+        Get the URI associated with the [`AsdfFile`][].
 
         In many cases, it is automatically determined from the file
         handle used to read or write the file.
@@ -636,11 +635,11 @@ class AsdfFile:
         Examples
         --------
         For the given AsdfFile ``ff``, add an external reference to the data in
-        an external file::
+        an external file:
 
-            >>> import asdf
-            >>> flat = asdf.open("http://stsci.edu/reference_files/flat.asdf")  # doctest: +SKIP
-            >>> ff.tree['flat_field'] = flat.make_reference(['data'])  # doctest: +SKIP
+        >>> import asdf
+        >>> flat = asdf.open("http://stsci.edu/reference_files/flat.asdf")  # doctest: +SKIP
+        >>> ff.tree["flat_field"] = flat.make_reference(["data"])  # doctest: +SKIP
         """
         return reference.make_reference(self, [] if path is None else path)
 
@@ -979,7 +978,7 @@ class AsdfFile:
         Write the ASDF file to the given file-like object.
 
         `write_to` does not change the underlying file descriptor in
-        the `asdf.AsdfFile` object, but merely copies the content to a new
+        the [`AsdfFile`][] object, but merely copies the content to a new
         file.
 
         Parameters
@@ -1021,23 +1020,23 @@ class AsdfFile:
             If provided, set this as the compression keyword arguments
             for all binary blocks in the file.
 
-        pad_blocks : float or bool, optional
+        pad_blocks :
             Add extra space between blocks to allow for updating of
             the file.  If `False` (default), add no padding (always
             return 0).  If `True`, add a default amount of padding of
             10% If a float, it is a factor to multiple content_size by
             to get the new total size.
 
-        include_block_index : bool, optional
+        include_block_index :
             If `False`, don't include a block index at the end of the
-            file.  (Default: `True`)  A block index is never written
+            file. A block index is never written
             if the file has a streamed block.
 
-        version : str, optional
+        version :
             Update the ASDF core schemas version of this AsdfFile before
             writing.
 
-        write_checksums: bool, optional
+        write_checksums:
             Compute and write block checksums to the file.
         """
         with config_context() as config:
@@ -1190,14 +1189,13 @@ class AsdfFile:
 
         Parameters
         ----------
-        key : str
+        key :
             The key to look up.
-            Default: "description"
-        path : str or asdf.search.AsdfSearchResult
+        path : str or AsdfSearchResult
             A dot-separated path to the parameter to find the key information on or
-            an `asdf.search.AsdfSearchResult` object.
+            an [`AsdfSearchResult`][] object.
             Default = None (full dictionary).
-        preserve_list : bool
+        preserve_list :
             If True, then lists are preserved. Otherwise, they are turned into dicts.
         """
         if isinstance(path, AsdfSearchResult):
@@ -1362,31 +1360,30 @@ def open_asdf(
         May be a string ``file`` or ``http`` URI, or a Python
         file-like object.
 
-    uri : string, optional
+    uri :
         The URI of the file.  Only required if the URI can not be
         automatically determined from ``fd``.
 
-    mode : string, optional
+    mode :
         The mode to open the file in.  Must be ``r`` (default) or
         ``rw``.
 
-    validate_checksums : bool, optional
+    validate_checksums :
         If `True`, validate the blocks against their checksums.
         Requires reading the entire file, so disabled by default.
 
-    extensions : object, optional
+    extensions :
         Additional extensions to use when reading and writing the file.
-        May be an `asdf.extension.Extension` or a `list` of extensions.
+        May be an extension or a list of extensions.
 
-    ignore_unrecognized_tag : bool, optional
-        When `True`, do not raise warnings for unrecognized tags. Set to
-        `False` by default.
+    ignore_unrecognized_tag :
+        When `True`, do not raise warnings for unrecognized tags.
 
-    memmap : bool, optional
+    memmap :
         When `True`, when reading files, attempt to memmap underlying data
-        arrays when possible. Defaults to ``False``.
+        arrays when possible.
 
-    lazy_load : bool, optional
+    lazy_load :
         When `True` and the underlying file handle is seekable, data
         arrays will only be loaded lazily: i.e. when they are accessed
         for the first time. In this case the underlying file must stay
@@ -1396,36 +1393,34 @@ def open_asdf(
         Note: even if ``lazy_load`` is `False`, ``memmap`` is still taken
         into account.
 
-    lazy_tree : bool, optional
+    lazy_tree :
         When `True` the ASDF tree will not be converted to custom objects
         when the file is loaded. Instead, objects will be "lazily" converted
         only when they are accessed. Note that the tree will not contain dict
         and list instances for containers and instead return instances of classes
-        defined in `asdf.lazy_nodes`. Since objects are converted when they
-        are accessed, traversing the tree (like is done during `AsdfFile.info`
-        and `AsdfFile.search`) will result in nodes being converted.
+        defined in [`asdf.lazy_nodes`][]. Since objects are converted when they
+        are accessed, traversing the tree (like is done during [`AsdfFile.info`][]
+        and [`AsdfFile.search`][]) will result in nodes being converted.
 
-    custom_schema : str, optional
+    custom_schema :
         Path to a custom schema file that will be used for a secondary
         validation pass. This can be used to ensure that particular ASDF
         files follow custom conventions beyond those enforced by the
         specification.
 
-    strict_extension_check : bool, optional
+    strict_extension_check :
         When `True`, if the given ASDF file contains metadata about the
         extensions used to create it, and if those extensions are not
         installed, opening the file will fail. When `False`, opening a file
-        under such conditions will cause only a warning. Defaults to
-        `False`.
+        under such conditions will cause only a warning.
 
-    ignore_missing_extensions : bool, optional
+    ignore_missing_extensions :
         When `True`, do not raise warnings when a file is read that
-        contains metadata about extensions that are not available. Defaults
-        to `False`.
+        contains metadata about extensions that are not available.
 
     Returns
     -------
-    asdffile : AsdfFile
+    asdffile :
         The new AsdfFile object.
     """
 

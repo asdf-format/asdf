@@ -34,10 +34,6 @@ class ExtensionLike(Protocol):
         Get the URI of the extension to the ASDF Standard implemented
         by this class.  Note that this may not uniquely identify the
         class itself.
-
-        Returns
-        -------
-        str
         """
         ...
 
@@ -86,35 +82,20 @@ class Extension(ExtensionLike):
     @property
     def converters(self) -> Iterable[Converter]:
         """
-        Get the `asdf.extension.Converter` instances for tags
+        Get the [`Converter`][] instances for tags
         and Python types supported by this extension.
-
-        Returns
-        -------
-        iterable of asdf.extension.Converter
         """
         return []
 
     @property
     def tags(self) -> Iterable[str | TagDefinition]:
-        """
-        Get the YAML tags supported by this extension.
-
-        Returns
-        -------
-        iterable of str or asdf.extension.TagDefinition
-        """
+        """Get the YAML tags supported by this extension."""
         return []
 
     @property
     def compressors(self) -> Iterable[Compressor]:
         """
-        Get the `asdf.extension.Compressor` instances for
-        compression schemes supported by this extension.
-
-        Returns
-        -------
-        iterable of `asdf.extension.Compressor`
+        Get the [`Compressor`][] instances for compression schemes supported by this extension.
         """
         return []
 
@@ -139,12 +120,8 @@ class Extension(ExtensionLike):
     @property
     def validators(self) -> Iterable[Validator]:
         """
-        Get the `asdf.extension.Validator` instances for additional
+        Get the [`Validator`][] instances for additional
         schema properties supported by this extension.
-
-        Returns
-        -------
-        iterable of asdf.extension.Validator
         """
         return []
 
@@ -242,10 +219,6 @@ class ExtensionProxy(ExtensionLike):
         Get the URI of the extension to the ASDF Standard implemented
         by this class.  Note that this may not uniquely identify the
         class itself.
-
-        Returns
-        -------
-        str or None
         """
         return getattr(self._delegate, "extension_uri", None)
 
@@ -414,12 +387,8 @@ class ExtensionProxy(ExtensionLike):
     @property
     def validators(self) -> list[Validator]:
         """
-        Get the `asdf.extension.Validator` instances for additional
+        Get the [`Validator`][] instances for additional
         schema properties supported by this extension.
-
-        Returns
-        -------
-        list of asdf.extension.Validator
         """
         return self._validators
 
