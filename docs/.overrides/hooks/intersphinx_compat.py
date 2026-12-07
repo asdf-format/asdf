@@ -287,7 +287,6 @@ class StdLabelExtension(Extension):
     def __init__(self, plugin: IntersphinxCompatPlugin):
         super().__init__()
         self.plugin = plugin
-        self.show = True
 
     def extendMarkdown(self, md: Markdown) -> None:
         md.treeprocessors.register(StdLabelTreeProcessor(self.plugin, md), "intersphinx_labels", 1)
