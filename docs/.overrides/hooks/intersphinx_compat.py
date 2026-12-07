@@ -76,6 +76,7 @@ import importlib.metadata
 import re
 import typing
 from collections import defaultdict
+from html.parser import HTMLParser
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Literal
@@ -115,6 +116,7 @@ class IntersphinxCompatConfig(Config):
     include_redirects: bool = opt.Type(bool, default=True)  # type: ignore[bad-assignment]
     remap_doc_names: dict[str, str] = opt.DictOfItems(opt.Type(str), default={})  # type: ignore[bad-assignment]
     package: str | None = opt.Optional(opt.Type(str))  # type: ignore[bad-assignment]
+    strip_html: bool = opt.Type(bool, default=True)  # type: ignore[bad-assignment]
 
 
 class IntersphinxCompatPlugin(BasePlugin[IntersphinxCompatConfig]):
@@ -199,6 +201,8 @@ class IntersphinxCompatPlugin(BasePlugin[IntersphinxCompatConfig]):
 
     def _register_labels(self, inventory: Inventory) -> None:
         for name, (url, title) in self._labels.items():
+            if title and self.config.strip_html:
+                title = strip_html(title)
             inventory.register(name, "std", "label", url, dispname=title)
 
         log.info(f"Registered {len(self._labels)} 'std:label' objects to intersphinx inventory")
@@ -236,6 +240,9 @@ class IntersphinxCompatPlugin(BasePlugin[IntersphinxCompatConfig]):
         Applies any configured name remaps before registering.
         """
         dispname = typing.cast("str | None", file.page.title if file.page else None)
+        if dispname and self.config.strip_html:
+            dispname = strip_html(dispname)
+
         for name in names:
             for pattern, sub in self.config.remap_doc_names.items():
                 if m := re.fullmatch(pattern, name):
@@ -320,3 +327,16 @@ class StdLabelTreeProcessor(Treeprocessor):
                     el.text = pp.run(el.text)
 
             self.run(el)
+
+
+def strip_html(text: str) -> str:
+    class StripHtml(HTMLParser):
+        text = ""
+
+        def handle_data(self, data: str) -> None:
+            self.text += data
+
+    parser = StripHtml()
+    parser.feed(text)
+    parser.close()
+    return parser.text
