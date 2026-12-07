@@ -11,11 +11,6 @@ on:
     tags:
       - '*'
   pull_request:
-    # We also want this workflow triggered if the `jsonschema` label is
-    # added or present when PR is updated
-    types:
-      - synchronize
-      - labeled
 
 permissions: {}
 
