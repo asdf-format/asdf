@@ -47,34 +47,18 @@ class SerializationContext:
 
         Used to compute relative locations of external files referenced by this
         ASDF file. The URL will not exist in some cases (e.g. when the file is
-        written to an `io.BytesIO`).
-
-        Returns
-        -------
-        str or None
+        written to a [`BytesIO`][io.BytesIO]).
         """
         return self._url
 
     @property
     def version(self) -> str:
-        """
-        Get the ASDF Standard version.
-
-        Returns
-        -------
-        str
-        """
+        """Get the ASDF Standard version."""
         return self._version
 
     @property
     def extension_manager(self) -> ExtensionManager:
-        """
-        Get the ExtensionManager for enabled extensions.
-
-        Returns
-        -------
-        asdf.extension.ExtensionManager
-        """
+        """Get the ExtensionManager for enabled extensions."""
         return self._extension_manager
 
     def _mark_extension_used(self, extension: ExtensionLike) -> None:

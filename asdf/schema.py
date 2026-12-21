@@ -54,7 +54,7 @@ def validate_tag(validator, tag_pattern, instance, schema):
     """
     Implements the tag validation directive, which checks the
     tag against a pattern that may include wildcards.  See
-    `asdf.util.uri_match` for details on the matching behavior.
+    [`uri_match`][asdf.util.uri_match] for details on the matching behavior.
     """
     instance_tag = instance._tag if hasattr(instance, "_tag") else _type_to_tag(type(instance))
 

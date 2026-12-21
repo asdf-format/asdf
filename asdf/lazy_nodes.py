@@ -128,7 +128,7 @@ class _AsdfNode:
     """
     The "lazy node" base class that handles object
     conversion and wrapping and contains a weak reference
-    to the `asdf.AsdfFile` that triggered the creation of this
+    to the [`AsdfFile`][] that triggered the creation of this
     node (when the "lazy tree" was loaded).
     """
 
@@ -150,7 +150,7 @@ class _AsdfNode:
         """
         Convert ``value`` to either:
 
-            - a custom object if ``value`` is `asdf.tagged.Tagged`
+            - a custom object if ``value`` is [`Tagged`][asdf.tagged.Tagged]
             - an ``asdf.lazy_nodes.AsdfListNode` if ``value`` is
               a ``list``
             - an ``asdf.lazy_nodes.AsdfDictNode` if ``value`` is
@@ -160,8 +160,8 @@ class _AsdfNode:
             - otherwise return ``value`` unmodified
 
         After conversion the result (``obj``) will be stored in this
-        `asdf.lazy_nodes._AsdfNode` using the provided key and cached
-        in the corresponding `asdf.AsdfFile` instance (so other
+        [`_AsdfNode`][] using the provided key and cached
+        in the corresponding [`AsdfFile`][] instance (so other
         references to ``value`` in the tree will return the same
         ``obj``).
 
@@ -245,7 +245,7 @@ class AsdfListNode(_AsdfNode, collections.UserList):
     custom objects the first time they are indexed (the custom object
     will then be cached for later reuse).
 
-    If sliced, this will return a new instance of `AsdfListNode` for
+    If sliced, this will return a new instance of [`AsdfListNode`][] for
     the sliced portion of the list.
     """
 

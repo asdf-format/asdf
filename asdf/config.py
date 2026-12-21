@@ -41,8 +41,8 @@ DEFAULT_WARN_ON_FAILED_CONVERSION = True
 class AsdfConfig(_IsSet):
     """
     Container for ASDF configuration options.  Users are not intended to
-    construct this object directly; instead, use the `asdf.get_config` and
-    `asdf.config_context` module methods.
+    construct this object directly; instead, use the [`asdf.get_config`][] and
+    [`asdf.config_context`][] module methods.
     """
 
     def __init__(self):
@@ -88,7 +88,7 @@ class AsdfConfig(_IsSet):
 
         Parameters
         ----------
-        mapping : collections.abc.Mapping
+        mapping :
             Map of `str` resource URI to `bytes` content
         """
         with self._lock:
@@ -147,12 +147,8 @@ class AsdfConfig(_IsSet):
     @property
     def resource_manager(self) -> ResourceManager:
         """
-        Get the `asdf.resource.ResourceManager` instance.  Includes resources from
+        Get the resource manager instance. Includes resources from
         registered resource mappings and any mappings added at runtime.
-
-        Returns
-        -------
-        `asdf.resource.ResourceManager`
         """
         if self._resource_manager is None:
             with self._lock:
@@ -164,10 +160,6 @@ class AsdfConfig(_IsSet):
     def extensions(self) -> list[ExtensionProxy]:
         """
         Get the list of registered extensions.
-
-        Returns
-        -------
-        list of asdf.extension.ExtensionProxy
         """
         if self._extensions is None:
             with self._lock:
@@ -370,7 +362,7 @@ class AsdfConfig(_IsSet):
         """
         Override the compression type on all binary blocks in the
         file.  Must be one of the following strings, `None` or a
-        label supported by a `asdf.extension.Compressor`:
+        label supported by a [`Compressor`][asdf.extension.Compressor]:
 
         - ``''`` or `None`: No compression.
 
@@ -428,18 +420,6 @@ class AsdfConfig(_IsSet):
         """
         Get configuration that controls schema validation of
         ASDF files on read.
-
-        Returns
-        -------
-        bool
-
-        Warnings
-        --------
-        In a future release the default value will change from `True` to `False`.
-        Currently, if a validation error occurs while loading a file and this field hasn't
-        been manually set then ASDF will emit an `asdf.exceptions.AsdfFutureWarning`
-        *before* raising an exception.
-        Manually set the field to either `True` or `False` to silence this warning.
         """
         return self._validate_on_read
 
@@ -462,11 +442,7 @@ class AsdfConfig(_IsSet):
         Get configuration that controls if ASDF tree contents
         are lazily converted to custom objects or if all custom
         objects are created when the file is opened. See the
-        ``lazy_tree`` argument for `asdf.open`.
-
-        Returns
-        -------
-        bool
+        ``lazy_tree`` argument for [`asdf.open`][].
         """
         return self._lazy_tree
 
@@ -482,17 +458,6 @@ class AsdfConfig(_IsSet):
 
         Enabling this can be helpful when opening old
         files that contain tags that are no longer supported.
-
-        Returns
-        -------
-        bool
-
-        Warnings
-        --------
-        In a future release the default value will change from `False` to `True`.
-        Currently, if a conversion fails and this field hasn't been set then ASDF will
-        emit an `asdf.exceptions.AsdfFutureWarning` *before* raising an exception.
-        Manually set the field to either `True` or `False` to silence this warning.
         """
         return self._warn_on_failed_conversion
 
@@ -530,11 +495,7 @@ _local = _ConfigLocal()
 def get_config() -> AsdfConfig:
     """
     Get the current config, which may have been altered by
-    one or more surrounding calls to `asdf.config_context`.
-
-    Returns
-    -------
-    asdf.config.AsdfConfig
+    one or more surrounding calls to [`config_context`][].
     """
     if len(_local.config_stack) == 0:
         return _global_config
@@ -546,7 +507,7 @@ def get_config() -> AsdfConfig:
 def config_context() -> Generator[AsdfConfig]:
     """
     Context manager that temporarily overrides asdf configuration.
-    The context yields an `asdf.config.AsdfConfig` instance that can be modified
+    The context yields an [`AsdfConfig`][] instance that can be modified
     without affecting code outside of the context.
     """
     base_config = _global_config if len(_local.config_stack) == 0 else _local.config_stack[-1]
