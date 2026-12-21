@@ -1,0 +1,1 @@
+Fixed typo in error message in ``Lz4Compressor`` init
