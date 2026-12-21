@@ -40,7 +40,7 @@ jobs:
           python-version: "3.13"
       - name: Install dependencies
         run: pip install pytest-codspeed .[benchmark]
-      - uses: CodSpeedHQ/action@78102a468f96d8e0ccb92d0ec49425753fc42062 # v5.6.0
+      - uses: CodSpeedHQ/action@b1f28b5eccf7cb5bfe6a2a89cb3053eb67f1150c # v5.8.0
         with:
           run: pytest benchmarks/ --codspeed --codspeed-mode simulation
           mode: simulation

@@ -12,6 +12,20 @@ updates:
           - "*"
     cooldown:
       default-days: 7
+    labels: ["no-changelog-entry-needed"]
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "monthly"
+    groups:
+      hooks:
+        patterns:
+          - "*"
+    cooldown:
+      default-days: 7
+    labels: ["no-changelog-entry-needed"]
 
   - package-ecosystem: "pip"
     directory: "/"

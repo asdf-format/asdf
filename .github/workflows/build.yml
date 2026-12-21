@@ -1,5 +1,6 @@
 name: build
 
+cache-mode: none
 on:
   pull_request:
   release:
