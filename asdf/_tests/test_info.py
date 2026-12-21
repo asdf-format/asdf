@@ -834,6 +834,17 @@ def test_info_no_infinite_loop(capsys):
     assert "recursive" in captured.out
 
 
+def test_info_shared_non_recursive_reference(capsys):
+    af = asdf.AsdfFile()
+    af["l"] = af["l2"] = ()
+    shared = {"a": 1}
+    af["s1"] = shared
+    af["s2"] = shared
+    af.info()
+    captured = capsys.readouterr()
+    assert "recursive" not in captured.out
+
+
 def _get_block_output(capsys, af, *args, **kwargs) -> str:
     """Passes provided arguments to both `asdf.info` and `AsdfFile.info` and verifies the outputs match.
 

@@ -377,19 +377,18 @@ class NodeSchemaInfo:
         """
         extension_manager = extension_manager or _get_extension_manager()
 
-        current_nodes = [(None, root_identifier, root_node)]
-        seen = set()
+        current_nodes = [(None, root_identifier, root_node, frozenset())]
         root_info = None
         current_depth = 0
         while True:
             next_nodes = []
 
-            for parent, identifier, node in current_nodes:
+            for parent, identifier, node, ancestors in current_nodes:
                 # node is the item in the tree
                 # We might sometimes not want to use that node directly
                 # but instead using a different node for traversal.
                 t_node, traversable, _ = _make_traversable(node, extension_manager)
-                if (is_container(node) or traversable) and id(node) in seen:
+                if (is_container(node) or traversable) and id(node) in ancestors:
                     info = NodeSchemaInfo(
                         key,
                         parent,
@@ -421,10 +420,9 @@ class NodeSchemaInfo:
                         # track that this node is a child of the parent
                         parent.children.append(info)
 
-                    # Track which nodes have been seen to avoid an infinite
-                    # loop and to find recursive references
-                    # This is tree wide but should be per-branch.
-                    seen.add(id(node))
+                    # Track ancestor nodes along the current branch to avoid
+                    # infinite loops and detect true recursive references.
+                    child_ancestors = ancestors | {id(node)}
 
                     # if the node has __asdf_traverse__ and a _tag attribute
                     # that is a valid tag, load it's schema
@@ -441,7 +439,7 @@ class NodeSchemaInfo:
 
                     # add children to queue
                     for child_identifier, child_node in get_children(t_node):
-                        next_nodes.append((info, child_identifier, child_node))
+                        next_nodes.append((info, child_identifier, child_node, child_ancestors))
 
             if len(next_nodes) == 0:
                 break
