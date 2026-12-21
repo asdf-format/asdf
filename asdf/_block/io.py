@@ -22,10 +22,11 @@ from asdf.versioning import _yaml_base_loader as BaseLoader
 from .exceptions import BlockIndexError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterable, Iterator, Sequence
 
     from typing_extensions import Buffer, Unpack
 
+    from asdf.extension import ExtensionProxy
     from asdf.generic_io import GenericFile
     from asdf.typing import BlockDataCallback, ByteArray1D, Compression
 
@@ -59,7 +60,7 @@ def calculate_block_checksum(data: Buffer) -> bytes:
     return m.digest()
 
 
-def validate_block_header(header: BlockHeader) -> BlockHeader:
+def validate_block_header(header: BlockHeader, extensions: Iterable[ExtensionProxy] | None = None) -> BlockHeader:
     """
     Check that they key value pairs in header contain consistent
     information about the ASDF block ``compression``, ``flags``,
@@ -75,7 +76,7 @@ def validate_block_header(header: BlockHeader) -> BlockHeader:
     ValueError
         If the key value pairs in header contain inconsistent information
     """
-    compression = mcompression.validate(header["compression"])
+    compression = mcompression.validate(header["compression"], extensions)
     if header["flags"] & constants.BLOCK_FLAG_STREAMED:
         if compression is not None:
             msg = "Compression set on a streamed block."
@@ -126,7 +127,12 @@ def read_block_header(fd: GenericFile, offset: int | None = None) -> BlockHeader
 
 
 def read_block_data(
-    fd: GenericFile, header: BlockHeader, validate_checksum: bool, offset: int | None = None, memmap: bool = False
+    fd: GenericFile,
+    header: BlockHeader,
+    validate_checksum: bool,
+    offset: int | None = None,
+    memmap: bool = False,
+    extensions: Iterable[ExtensionProxy] | None = None,
 ) -> ByteArray1D:
     """
     Read (or memory map) data for an ASDF block.
@@ -180,7 +186,7 @@ def read_block_data(
         used_size = header["used_size"]
 
     # if no compression, just read data
-    compression = mcompression.validate(header["compression"])
+    compression = mcompression.validate(header["compression"], extensions)
     has_checksum = any(b != 0 for b in header["checksum"])
 
     if compression:
@@ -195,11 +201,15 @@ def read_block_data(
                 raise ValueError(msg)
 
             data = mcompression.decompress(
-                generic_io.get_file(io.BytesIO(cmp_data)), used_size, header["data_size"], compression
+                generic_io.get_file(io.BytesIO(cmp_data)),
+                used_size,
+                header["data_size"],
+                compression,
+                extensions=extensions,
             )
         else:
             # compressed data will not be memmapped
-            data = mcompression.decompress(fd, used_size, header["data_size"], compression)
+            data = mcompression.decompress(fd, used_size, header["data_size"], compression, extensions=extensions)
             fd.fast_forward(header["allocated_size"] - header["used_size"])
     else:
         if memmap and fd.can_memmap() and offset is not None:
@@ -222,7 +232,12 @@ def read_block_data(
 
 
 def read_block(
-    fd: GenericFile, validate_checksum: bool, offset: int | None = None, memmap: bool = False, lazy_load: bool = False
+    fd: GenericFile,
+    validate_checksum: bool,
+    offset: int | None = None,
+    memmap: bool = False,
+    lazy_load: bool = False,
+    extensions: Iterable[ExtensionProxy] | None = None,
 ) -> tuple[int | None, BlockHeader, int | None, ByteArray1D | BlockDataCallback]:
     """
     Read a block (header and data) from an ASDF file.
@@ -286,7 +301,9 @@ def read_block(
                 msg = "ASDF file has already been closed. Can not get the data."
                 raise OSError(msg)
             position = fd.tell()
-            data = read_block_data(fd, header, validate_checksum, offset=data_offset, memmap=memmap)
+            data = read_block_data(
+                fd, header, validate_checksum, offset=data_offset, memmap=memmap, extensions=extensions
+            )
             fd.seek(position)
             return data
 
@@ -296,7 +313,7 @@ def read_block(
         else:
             fd.fast_forward(header["allocated_size"])
     else:
-        data = read_block_data(fd, header, validate_checksum, offset=None, memmap=memmap)
+        data = read_block_data(fd, header, validate_checksum, offset=None, memmap=memmap, extensions=extensions)
     return offset, header, data_offset, data
 
 
@@ -307,6 +324,7 @@ def generate_write_header(
     padding: bool | float | None = False,
     fs_block_size: int = 1,
     write_checksum: bool = True,
+    extensions: Iterable[ExtensionProxy] | None = None,
     **header_kwargs: Unpack[BlockHeader],
 ) -> tuple[BlockHeader, io.BytesIO | None, int]:
     """
@@ -380,7 +398,9 @@ def generate_write_header(
         buff = None
     else:
         buff = io.BytesIO()
-        mcompression.compress(buff, data, header_kwargs["compression"], config=compression_kwargs)
+        mcompression.compress(
+            buff, data, header_kwargs["compression"], config=compression_kwargs, extensions=extensions
+        )
         used_size = buff.tell()
     if stream:
         header_kwargs["used_size"] = 0
@@ -415,6 +435,7 @@ def write_block(
     compression_kwargs: dict[str, Any] | None = None,
     padding: bool | float | None = False,
     write_checksum: bool = True,
+    extensions: Iterable[ExtensionProxy] | None = None,
     **header_kwargs: Unpack[BlockHeader],
 ) -> BlockHeader:
     """
@@ -453,7 +474,7 @@ def write_block(
         for writing.
     """
     header_dict, buff, padding_bytes = generate_write_header(
-        data, stream, compression_kwargs, padding, fd.block_size, write_checksum, **header_kwargs
+        data, stream, compression_kwargs, padding, fd.block_size, write_checksum, extensions, **header_kwargs
     )
     header_bytes = BLOCK_HEADER.pack(**header_dict)
 

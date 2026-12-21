@@ -261,3 +261,29 @@ def test_compression_with_extension(tmp_path):
 
         with asdf.open(fn) as af:
             assert hist in af["history"]["extensions"]
+
+
+def test_compression_with_extensions_argument(tmp_path):
+    tree = _get_large_tree()
+    tmpfile = str(tmp_path / "test.asdf")
+
+    # the lzma compressor is not registered with the global config
+    ff = asdf.AsdfFile(tree)
+    with pytest.raises(ValueError, match="Invalid compression type: lzma"):
+        ff.set_array_compression(tree["science_data"], "lzma")
+    ff.close()
+
+    ff = asdf.AsdfFile(tree, extensions=[LzmaExtension()])
+    ff.set_array_compression(tree["science_data"], "lzma")
+    ff.write_to(tmpfile)
+    ff.close()
+
+    hist = {
+        "extension_class": "asdf._tests.test_compression.LzmaExtension",
+        "extension_uri": "asdf://somewhere.org/extensions/lzma-1.0",
+        "supported_compression": ["lzma"],
+    }
+
+    with asdf.open(tmpfile, extensions=[LzmaExtension()]) as af:
+        helpers.assert_tree_match(tree, af.tree)
+        assert hist in af["history"]["extensions"]

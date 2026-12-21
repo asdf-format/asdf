@@ -9,9 +9,10 @@ from asdf import constants
 from . import io as bio
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from asdf._block.io import BlockHeader
+    from asdf.extension import ExtensionProxy
     from asdf.generic_io import GenericFile
     from asdf.typing import ArrayCallback, ByteArray1D, Compression, NDArray
 
@@ -54,6 +55,7 @@ def write_blocks(
     streamed_block: WriteBlock | None = None,
     write_index: bool = True,
     write_checksums: bool = True,
+    extensions: Iterable[ExtensionProxy] | None = None,
 ) -> tuple[list[int | None], list[BlockHeader]]:
     """
     Write a list of WriteBlocks to a file
@@ -130,6 +132,7 @@ def write_blocks(
                 padding=padding,
                 compression=blk.compression,
                 write_checksum=write_checksums,
+                extensions=extensions,
             )
         )
     if streamed_block is not None:

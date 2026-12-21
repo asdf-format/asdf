@@ -6,6 +6,9 @@ from asdf import _compression as mcompression
 from asdf.config import get_config
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from asdf.extension import ExtensionProxy
     from asdf.typing import ArrayStorage, Compression
 
 
@@ -20,12 +23,14 @@ class Options:
         compression_type: Compression = None,
         compression_kwargs: dict[str, Any] | None = None,
         save_base: bool | None = None,
+        extensions: Iterable[ExtensionProxy] | None = None,
     ):
         if storage_type is None:
             storage_type = get_config().all_array_storage or "internal"
         if save_base is None:
             save_base = get_config().default_array_save_base
 
+        self._extensions = extensions
         self._storage_type = None
         self._compression = None
         self._compression_kwargs: dict[str, Any] = compression_kwargs or {}
@@ -62,7 +67,7 @@ class Options:
             # see 'input' at this point.
             raise ValueError(msg)
         try:
-            compression = mcompression.validate(compression)
+            compression = mcompression.validate(compression, self._extensions)
         except ValueError:
             raise ValueError(msg)
         self._compression = compression
@@ -88,5 +93,18 @@ class Options:
             raise ValueError(msg)
         self._save_base = save_base
 
+    @property
+    def extensions(self) -> Iterable[ExtensionProxy] | None:
+        return self._extensions
+
+    @extensions.setter
+    def extensions(self, extensions: Iterable[ExtensionProxy] | None) -> None:
+        self._extensions = extensions
+
     def __copy__(self) -> Options:
-        return type(self)(self._storage_type, self._compression, self._compression_kwargs)
+        return type(self)(
+            self._storage_type,
+            self._compression,
+            self._compression_kwargs,
+            extensions=self._extensions,
+        )

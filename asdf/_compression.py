@@ -24,13 +24,18 @@ if TYPE_CHECKING:
     from asdf.typing import Compression as CompressionLabel
 
 
-def validate(compression: str | bytes | None) -> str | None:
+def validate(compression: str | bytes | None, extensions: Iterable[ExtensionProxy] | None = None) -> str | None:
     """
     Validate the compression string.
 
     Parameters
     ----------
     compression : str, bytes or None
+
+    extensions : iterable of ExtensionProxy or None
+        Extensions to search for a compressor in addition to the
+        extensions registered with the global config. If None, only
+        the global config extensions are searched.
 
     Returns
     -------
@@ -50,7 +55,7 @@ def validate(compression: str | bytes | None) -> str | None:
     compression = compression.strip("\0")
 
     builtin_labels = ["zlib", "bzp2", "lz4", "input"]
-    ext_labels = _get_all_compression_extension_labels()
+    ext_labels = _get_all_compression_extension_labels(extensions)
     all_labels = ext_labels + builtin_labels
 
     # An extension is allowed to override a builtin compression or another extension,
@@ -194,29 +199,56 @@ class Bzp2Compressor(Compressor):
 
 @overload
 def _get_compressor_from_extensions(
-    compression: bytes | str | None, return_extension: Literal[True]
+    compression: bytes | str | None,
+    return_extension: Literal[True],
+    extensions: Iterable[ExtensionProxy] | None = ...,
 ) -> tuple[Compressor, ExtensionProxy] | None: ...
 @overload
 def _get_compressor_from_extensions(
-    compression: bytes | str | None, return_extension: Literal[False]
+    compression: bytes | str | None,
+    return_extension: Literal[False] = ...,
+    extensions: Iterable[ExtensionProxy] | None = ...,
 ) -> Compressor | None: ...
 @overload
-def _get_compressor_from_extensions(compression: bytes | str | None) -> Compressor | None: ...
+def _get_compressor_from_extensions(
+    compression: bytes | str | None,
+    return_extension: bool = ...,
+    extensions: Iterable[ExtensionProxy] | None = ...,
+) -> Compressor | tuple[Compressor, ExtensionProxy] | None: ...
+
+
+def _combined_extensions(extensions: Iterable[ExtensionProxy] | None) -> list[ExtensionProxy]:
+    """
+    Combine the extensions registered with the global config with
+    additional extensions (for example the extensions of an AsdfFile),
+    skipping any additional extension already registered with the
+    global config.
+    """
+    combined = list(get_config().extensions)
+    if extensions is not None:
+        combined_ids = {id(ext) for ext in combined}
+        combined.extend(ext for ext in extensions if id(ext) not in combined_ids)
+    return combined
 
 
 def _get_compressor_from_extensions(
-    compression: bytes | str | None, return_extension: bool = False
+    compression: bytes | str | None,
+    return_extension: bool = False,
+    extensions: Iterable[ExtensionProxy] | None = None,
 ) -> Compressor | tuple[Compressor, ExtensionProxy] | None:
     """
     Look at the loaded ASDF extensions and return the first one (if any)
     that can handle this type of compression.
     `return_extension` can be used to return corresponding extension for bookkeeping purposes.
+    `extensions` can be used to provide additional extensions (for example
+    the extensions of an AsdfFile) to search in addition to the extensions
+    registered with the global config.
     Returns None if no match found.
     """
     # TODO: in ASDF 3, this will be done by the ExtensionManager
-    extensions = get_config().extensions
+    search_extensions = _combined_extensions(extensions)
 
-    for ext in extensions:
+    for ext in search_extensions:
         for comp in ext.compressors:
             if compression == comp.label.decode("ascii"):
                 if return_extension:
@@ -227,21 +259,23 @@ def _get_compressor_from_extensions(
     return None
 
 
-def _get_all_compression_extension_labels() -> list[str]:
+def _get_all_compression_extension_labels(
+    extensions: Iterable[ExtensionProxy] | None = None,
+) -> list[str]:
     """
     Get the list of compression labels supported via extensions
     """
     # TODO: in ASDF 3, this will be done by the ExtensionManager
     labels = []
-    extensions = get_config().extensions
-    for ext in extensions:
+    search_extensions = _combined_extensions(extensions)
+    for ext in search_extensions:
         for comp in ext.compressors:
             labels += [comp.label.decode("ascii")]
     return labels
 
 
-def _get_compressor(label: str) -> Compressor:
-    ext_comp = _get_compressor_from_extensions(label)
+def _get_compressor(label: str, extensions: Iterable[ExtensionProxy] | None = None) -> Compressor:
+    ext_comp = _get_compressor_from_extensions(label, extensions=extensions)
 
     if ext_comp is not None:
         # Use an extension before builtins
@@ -274,7 +308,12 @@ def to_compression_header(compression: CompressionLabel) -> bytes:
 
 
 def decompress(
-    fd: GenericFile, used_size: int, data_size: int, compression: str, config: dict[Any, Any] | None = None
+    fd: GenericFile,
+    used_size: int,
+    data_size: int,
+    compression: str,
+    config: dict[Any, Any] | None = None,
+    extensions: Iterable[ExtensionProxy] | None = None,
 ) -> ByteArray1D:
     """
     Decompress binary data in a file
@@ -304,8 +343,8 @@ def decompress(
     """
     buffer = np.empty((data_size,), np.uint8)
 
-    compression = typing.cast("str", validate(compression))
-    decoder = _get_compressor(compression)
+    compression = typing.cast("str", validate(compression, extensions))
+    decoder = _get_compressor(compression, extensions)
 
     if config is None:
         config = {}
@@ -325,6 +364,7 @@ def compress(
     data: ByteArray1D | bytes | bytearray,
     compression: str | bytes,
     config: dict[str, Any] | None = None,
+    extensions: Iterable[ExtensionProxy] | None = None,
 ) -> None:
     """
     Compress array data and write to a file.
@@ -344,8 +384,8 @@ def compress(
         Any kwarg parameters to pass to the underlying compression
         function
     """
-    compression = typing.cast("str", validate(compression))
-    encoder = _get_compressor(compression)
+    compression = typing.cast("str", validate(compression, extensions))
+    encoder = _get_compressor(compression, extensions)
 
     if config is None:
         config = {}
@@ -374,7 +414,10 @@ def compress(
 
 
 def get_compressed_size(
-    data: ByteArray1D | bytes | bytearray, compression: str, config: dict[str, Any] | None = None
+    data: ByteArray1D | bytes | bytearray,
+    compression: str,
+    config: dict[str, Any] | None = None,
+    extensions: Iterable[ExtensionProxy] | None = None,
 ) -> int:
     """
     Returns the number of bytes required when the given data is
@@ -399,6 +442,6 @@ def get_compressed_size(
             self.count += len(data)
 
     bcf = _ByteCountingFile()
-    compress(bcf, data, compression, config=config)  # pyrefly: ignore [bad-argument-type]
+    compress(bcf, data, compression, config=config, extensions=extensions)  # pyrefly: ignore [bad-argument-type]
 
     return bcf.count
