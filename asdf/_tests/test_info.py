@@ -821,6 +821,43 @@ properties:
     assert "bar_title" in captured.out
 
 
+def test_schema_info_list_index():
+    # Info for a node in a list belongs at that node's index, not shifted
+    # to the first position with info (#1887)
+    MY_TAG_URI = "asdf://somewhere.org/tags/foo-1.0.0"
+    MY_SCHEMA_URI = "asdf://somewhere.org/tags/foo-1.0.0"
+
+    schema_bytes = f"""%YAML 1.1
+---
+$schema: "http://stsci.edu/schemas/yaml-schema/draft-01"
+id: {MY_SCHEMA_URI}
+title: "some title"
+""".encode("ascii")
+
+    class MyExtension:
+        extension_uri = "asdf://somewhere.org/extensions/foo-1.0.0"
+        tags = [
+            asdf.extension.TagDefinition(
+                MY_TAG_URI,
+                schema_uris=[MY_SCHEMA_URI],
+            )
+        ]
+
+    class Thing:
+        _tag = MY_TAG_URI
+
+        def __asdf_traverse__(self):
+            return []
+
+    thing = Thing()
+    with asdf.config_context() as cfg:
+        cfg.add_resource_mapping({MY_SCHEMA_URI: schema_bytes})
+        af = asdf.AsdfFile({"my_list": [0, thing]}, extensions=[MyExtension()])
+        info = af.schema_info("title")
+
+    assert info == {"my_list": [{}, {"title": ("some title", thing)}]}
+
+
 def test_info_no_infinite_loop(capsys):
     """
     Providing a recursive list used to cause an

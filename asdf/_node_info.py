@@ -466,7 +466,16 @@ class NodeSchemaInfo:
 
     def _collect_info(self, preserve_list: bool = True) -> dict[str | int, Any] | list[Any]:
         if preserve_list and isinstance(self.node, (list, tuple)) and self.info is None:
-            return [c_info for child in self.visible_children if len(c_info := child.collect_info(preserve_list)) > 0]
+            collected: list[Any] = []
+            for child in self.visible_children:
+                c_info = child.collect_info(preserve_list)
+                if len(c_info) == 0:
+                    continue
+                # Keep the info at the index of the child it describes (#1887)
+                if isinstance(child.identifier, int):
+                    collected.extend({} for _ in range(child.identifier - len(collected)))
+                collected.append(c_info)
+            return collected
 
         info: dict[str | int, Any] = {
             child.identifier: c_info
