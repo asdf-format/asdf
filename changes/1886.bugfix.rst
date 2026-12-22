@@ -1,0 +1,1 @@
+Fix ``AsdfSearchResult.schema_info`` returning info relative to the root of the tree instead of relative to the search result.
