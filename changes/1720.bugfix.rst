@@ -1,0 +1,1 @@
+Fixed ``walk_and_modify`` leaving ``RemoveNode`` in lists and tuples instead of removing those nodes.

@@ -26,6 +26,20 @@ def test_is_container():
         assert treeutil.is_container(value) is False
 
 
+def test_walk_and_modify_remove_node_in_list():
+    tree = {"a": [1, 2], "b": 2, "c": (2, 3), "d": [[2, 3], 2]}
+
+    def _callback(node):
+        if node == 2:
+            return treeutil.RemoveNode
+
+        return node
+
+    result = treeutil.walk_and_modify(tree, _callback)
+
+    assert result == {"a": [1], "c": (3,), "d": [[3]]}
+
+
 def test_walk_and_modify_shared_references():
     target = {"foo": "bar"}
     nested_in_dict = {"target": target}
