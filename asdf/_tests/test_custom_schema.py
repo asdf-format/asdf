@@ -147,6 +147,31 @@ def test_custom_validation_dump(tmp_path, schema_name, tree, expected_error):
         asdf.dump(tree, asdf_file, custom_schema=schema_name)
 
 
+def test_custom_schema_file_change(tmp_path):
+    # Regression test for #1861: overwriting the custom_schema file
+    # must change the schema used by later AsdfFile instances.
+    schema_path = tmp_path / "my_schema.yaml"
+    template = """%YAML 1.1
+---
+id: "http://example.com/schemas/custom-schema"
+$schema: "http://stsci.edu/schemas/yaml-schema/draft-01"
+type: object
+properties:
+  value:
+    type: {}
+...
+"""
+    schema_path.write_text(template.format("integer"))
+    af = asdf.AsdfFile({"value": 1}, custom_schema=str(schema_path))
+    af.validate()
+
+    schema_path.write_text(template.format("string"))
+    af = asdf.AsdfFile({"value": "a"}, custom_schema=str(schema_path))
+    af.validate()
+    with pytest.raises(ValidationError):
+        asdf.AsdfFile({"value": 1}, custom_schema=str(schema_path)).validate()
+
+
 @helpers.config(validate_on_read=True)
 @pytest.mark.parametrize(
     "schema_name, tree, expected_error",

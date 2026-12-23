@@ -1,0 +1,1 @@
+Fixed ``custom_schema`` validation using stale contents after the schema file was overwritten; custom schemas are no longer loaded through the schema cache

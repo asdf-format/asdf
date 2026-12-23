@@ -125,7 +125,7 @@ class AsdfFile:
         self._extension_manager = None
 
         if custom_schema is not None:
-            self._custom_schema = schema._load_schema_cached(custom_schema, True)
+            self._custom_schema = schema._load_custom_schema(custom_schema)
         else:
             self._custom_schema = None
 
