@@ -29,6 +29,7 @@ class AsdfSearchResult:
         max_rows=DEFAULT_MAX_ROWS,
         max_cols=DEFAULT_MAX_COLS,
         show_values=DEFAULT_SHOW_VALUES,
+        extension_manager=None,
     ):
         self._identifiers = identifiers
         self._node = node
@@ -37,6 +38,7 @@ class AsdfSearchResult:
         self._max_rows = max_rows
         self._max_cols = max_cols
         self._show_values = show_values
+        self._extension_manager = extension_manager
 
     def format(self, max_rows=NOT_SET, max_cols=NOT_SET, show_values=NOT_SET):
         """
@@ -87,6 +89,7 @@ class AsdfSearchResult:
             max_rows=max_rows,
             max_cols=max_cols,
             show_values=show_values,
+            extension_manager=self._extension_manager,
         )
 
     def _maybe_compile_pattern(self, query):
@@ -210,6 +213,7 @@ class AsdfSearchResult:
             max_rows=self._max_rows,
             max_cols=self._max_cols,
             show_values=self._show_values,
+            extension_manager=self._extension_manager,
         )
 
     def replace(self, value):
@@ -344,6 +348,7 @@ class AsdfSearchResult:
             self._node,
             filters=self._filters,
             preserve_list=preserve_list,
+            extension_manager=self._extension_manager,
         )
 
     def __getitem__(self, key):
@@ -361,6 +366,7 @@ class AsdfSearchResult:
             max_rows=self._max_rows,
             max_cols=self._max_cols,
             show_values=self._show_values,
+            extension_manager=self._extension_manager,
         )
 
 

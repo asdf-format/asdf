@@ -1329,7 +1329,7 @@ class AsdfFile:
         asdf.search.AsdfSearchResult
             the result of the search
         """
-        result = AsdfSearchResult(["root"], self.tree)
+        result = AsdfSearchResult(["root"], self.tree, extension_manager=self.extension_manager)
         return result.search(key=key, type_=type_, value=value, filter_=filter_)
 
     # This function is called from within yamlutil methods to create

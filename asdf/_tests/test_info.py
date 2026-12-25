@@ -598,15 +598,11 @@ def test_schema_info_support(tmp_path):
             },
         }
 
-        # Test using a search result
+        # Test using a search result: the info is relative to the
+        # result, not the root of the tree (#1886)
         search = af.search("clown")
         assert af.schema_info("description", search) == {
-            "object": {
-                "clown": {
-                    "description": ("clown description", "Bozo"),
-                },
-                "description": ("object with info support description", af.tree["object"]),
-            },
+            "description": ("clown description", "Bozo"),
         }
 
 
@@ -819,6 +815,46 @@ properties:
     assert "top_title" in captured.out
     assert "foo_title" in captured.out
     assert "bar_title" in captured.out
+
+
+def test_schema_info_search_result_relative():
+    # schema_info on a search result is relative to the result, not
+    # the root of the tree (#1886)
+    MY_TAG_URI = "asdf://somewhere.org/tags/foo-1.0.0"
+    MY_SCHEMA_URI = "asdf://somewhere.org/tags/foo-1.0.0"
+
+    schema_bytes = f"""%YAML 1.1
+---
+$schema: "http://stsci.edu/schemas/yaml-schema/draft-01"
+id: {MY_SCHEMA_URI}
+title: "some title"
+""".encode("ascii")
+
+    class MyExtension:
+        extension_uri = "asdf://somewhere.org/extensions/foo-1.0.0"
+        tags = [
+            asdf.extension.TagDefinition(
+                MY_TAG_URI,
+                schema_uris=[MY_SCHEMA_URI],
+            )
+        ]
+
+    class Thing:
+        _tag = MY_TAG_URI
+
+        def __asdf_traverse__(self):
+            return []
+
+    thing = Thing()
+    with asdf.config_context() as cfg:
+        cfg.add_resource_mapping({MY_SCHEMA_URI: schema_bytes})
+        af = asdf.AsdfFile({"a": {"b": {"c": {"mykey": thing}}}}, extensions=[MyExtension()])
+        assert af.search("mykey").schema_info("title") == {"title": ("some title", thing)}
+        assert af.schema_info("title", af.search("mykey")) == {"title": ("some title", thing)}
+        # a result that is a container returns the info of its subtree
+        assert af.search("c").schema_info("title") == {"mykey": {"title": ("some title", thing)}}
+        # a search with no results returns None
+        assert af.search("missing").schema_info("title") is None
 
 
 def test_info_no_infinite_loop(capsys):

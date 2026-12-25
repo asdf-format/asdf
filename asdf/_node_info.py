@@ -186,6 +186,25 @@ def create_tree(
     return schema_info
 
 
+def _find_search_matches(info, filters):
+    """
+    Find the topmost nodes in the tree that pass all of the filters.
+
+    Returns them in breadth-first order, matching AsdfSearchResult.nodes.
+    A matched node is not descended into: its info already covers its
+    subtree, so a match below it would duplicate part of that info.
+    """
+    matches = []
+    queue = [info]
+    while queue:
+        current = queue.pop(0)
+        if all(f(current.node, current.identifier) for f in filters):
+            matches.append(current)
+        else:
+            queue.extend(current.children)
+    return matches
+
+
 def collect_schema_info(
     key: str,
     path: str | None,
@@ -212,6 +231,33 @@ def collect_schema_info(
     preserve_list : bool
         If True, then lists are preserved. Otherwise, they are turned into dicts.
     """
+
+    if filters:
+        # Info for a search result is relative to the result, not the
+        # root of the tree (#1886). With a single result, return the
+        # info of the matched node (including its subtree) on its own.
+        # With several results there is no single node to be relative
+        # to, so fall through to the filtered tree from the root.
+        unfiltered = create_tree(
+            key,
+            node,
+            identifier=identifier,
+            filters=[],
+            extension_manager=extension_manager,
+        )
+        matches = _find_search_matches(unfiltered, filters) if unfiltered is not None else []
+        if len(matches) == 0:
+            return None
+        if len(matches) == 1:
+            info = matches[0].collect_info(preserve_list=preserve_list)
+            if path is not None:
+                for path_key in path.split("."):
+                    if not isinstance(info, dict):
+                        return None
+                    info = info.get(path_key, None)
+                    if info is None:
+                        return None
+            return info
 
     schema_info = create_tree(
         key,
