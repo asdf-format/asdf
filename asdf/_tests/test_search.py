@@ -140,6 +140,22 @@ def test_chaining(asdf_file):
     assert asdf_file["nested"]["foo"] == 19
 
 
+def test_chaining_into_child():
+    af = AsdfFile({"a": 1, "b": {"c": [1, 2, 3]}})
+
+    result = af.search("b").search("c")
+    assert len(result.nodes) == 1
+    assert result.node == [1, 2, 3]
+    assert result.path == "root['b']['c']"
+    assert "c" in repr(result)
+
+    result.replace([4, 5])
+    assert af["b"]["c"] == [4, 5]
+
+    assert len(af.search("a").search("c").nodes) == 0
+    assert len(af.search("b").search("missing").nodes) == 0
+
+
 def test_index_operator(asdf_file):
     result = asdf_file.search()["nested"].search("foo")
     assert len(result.nodes) == 1

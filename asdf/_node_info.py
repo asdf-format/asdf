@@ -17,19 +17,50 @@ if TYPE_CHECKING:
     from asdf.typing import FilterFn, TreeKey
 
 
-def _filter_tree(info, filters):
+def _advance_filter_states(filters, states, node, identifier):
     """
-    Keep nodes in tree which pass the all of the filters.
+    Compute the set of chained-search stage counts satisfiable after
+    visiting a node, starting from the counts satisfiable at its
+    ancestors.  Mirrors ``asdf.search._advance_states``: a stage may be
+    satisfied at this node or a descendant, and several stages may be
+    satisfied at the same node.
+    """
+    new_states = set()
+    for state in states:
+        new_states.add(state)
+        index = state
+        while index < len(filters) and filters[index](node, identifier):
+            index += 1
+            new_states.add(index)
+    return new_states
+
+
+def _filter_tree(info, filters, states=None):
+    """
+    Keep nodes in the tree which are chained-search results or which
+    contain one in their subtree.
+
+    The filters form a sequence of search stages: a node is a result
+    when the stages not already satisfied at its ancestors can all be
+    satisfied at the node itself.  This allows a chained search such
+    as ``search("b").search("c")`` to keep the ``c`` node nested under
+    ``b``, instead of requiring one node to pass every stage.
 
     Mutates the tree.
     """
+    if states is None:
+        states = {0}
+    is_result = len(filters) == 0 or any(
+        state < len(filters) and all(f(info.node, info.identifier) for f in filters[state:]) for state in states
+    )
+    child_states = _advance_filter_states(filters, states, info.node, info.identifier)
     filtered_children = []
     for child in info.children:
-        if _filter_tree(child, filters):
+        if _filter_tree(child, filters, child_states):
             filtered_children.append(child)
     info.children = filtered_children
 
-    return len(info.children) > 0 or all(f(info.node, info.identifier) for f in filters)
+    return len(info.children) > 0 or is_result
 
 
 def _get_matching_schema_property(schema, property_name):

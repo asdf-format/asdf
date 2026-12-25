@@ -1,0 +1,3 @@
+Fix chained ``AsdfSearchResult.search`` calls so that a later search can
+find nodes nested under the nodes matched by an earlier search, instead of
+requiring a single node to satisfy every search in the chain.

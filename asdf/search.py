@@ -223,11 +223,11 @@ class AsdfSearchResult:
         """
         results = []
 
-        def _callback(identifiers, parent, node, children):
-            if all(f(node, identifiers[-1]) for f in self._filters):
+        def _callback(identifiers, parent, node, children, states):
+            if _is_match(self._filters, states, node, identifiers[-1]):
                 results.append((identifiers[-1], parent))
 
-        _walk_tree_breadth_first(self._identifiers, self._node, _callback)
+        _walk_tree_breadth_first(self._identifiers, self._node, _callback, self._filters)
 
         for identifier, parent in results:
             parent[identifier] = value
@@ -285,11 +285,11 @@ class AsdfSearchResult:
         """
         results = []
 
-        def _callback(identifiers, parent, node, children):
-            if all(f(node, identifiers[-1]) for f in self._filters):
+        def _callback(identifiers, parent, node, children, states):
+            if _is_match(self._filters, states, node, identifiers[-1]):
                 results.append(node)
 
-        _walk_tree_breadth_first(self._identifiers, self._node, _callback)
+        _walk_tree_breadth_first(self._identifiers, self._node, _callback, self._filters)
         return results
 
     @property
@@ -304,11 +304,11 @@ class AsdfSearchResult:
         """
         results = []
 
-        def _callback(identifiers, parent, node, children):
-            if all(f(node, identifiers[-1]) for f in self._filters):
+        def _callback(identifiers, parent, node, children, states):
+            if _is_match(self._filters, states, node, identifiers[-1]):
                 results.append(_build_path(identifiers))
 
-        _walk_tree_breadth_first(self._identifiers, self._node, _callback)
+        _walk_tree_breadth_first(self._identifiers, self._node, _callback, self._filters)
         return results
 
     def __repr__(self):
@@ -364,23 +364,62 @@ class AsdfSearchResult:
         )
 
 
-def _walk_tree_breadth_first(root_identifiers, root_node, callback):
+def _advance_states(filters, states, node, identifier):
+    """
+    Compute the set of chained-search stage counts that can be satisfied
+    after visiting a node, starting from the stage counts that were
+    satisfiable at its ancestors.
+
+    Each ``search`` call contributes one stage (one filter).  A stage may
+    be satisfied at the current node or at any descendant, and several
+    stages may be satisfied at the same node, so visiting a node can
+    either leave a stage count unchanged or advance it past every
+    consecutive stage that this node satisfies.
+    """
+    new_states = set()
+    for state in states:
+        new_states.add(state)
+        index = state
+        while index < len(filters) and filters[index](node, identifier):
+            index += 1
+            new_states.add(index)
+    return new_states
+
+
+def _is_match(filters, states, node, identifier):
+    """
+    Decide whether a node is a chained-search result.
+
+    ``states`` holds the stage counts satisfiable at the node's
+    ancestors.  The node is a result when every remaining stage can be
+    satisfied at the node itself, with at least the final stage
+    satisfied here rather than at an ancestor.
+    """
+    if len(filters) == 0:
+        return True
+    return any(state < len(filters) and all(f(node, identifier) for f in filters[state:]) for state in states)
+
+
+def _walk_tree_breadth_first(root_identifiers, root_node, callback, filters=None):
     """
     Walk the tree in breadth-first order (useful for prioritizing
     lower-depth nodes).
     """
-    current_nodes = [(root_identifiers, None, root_node)]
+    if filters is None:
+        filters = []
+    current_nodes = [(root_identifiers, None, root_node, {0})]
     seen = set()
     while True:
         next_nodes = []
 
-        for identifiers, parent, node in current_nodes:
+        for identifiers, parent, node, states in current_nodes:
             if (isinstance(node, (dict, list, tuple)) or hasattr(node, "__asdf_traverse__")) and id(node) in seen:
                 continue
             tnode = node.__asdf_traverse__() if hasattr(node, "__asdf_traverse__") else node
             children = get_children(tnode)
-            callback(identifiers, parent, node, [c for _, c in children])
-            next_nodes.extend([([*identifiers, i], node, c) for i, c in children])
+            callback(identifiers, parent, node, [c for _, c in children], states)
+            child_states = _advance_states(filters, states, node, identifiers[-1])
+            next_nodes.extend([([*identifiers, i], node, c, child_states) for i, c in children])
             seen.add(id(node))
 
         if len(next_nodes) == 0:
