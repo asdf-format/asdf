@@ -361,6 +361,10 @@ def _create_validator(validators=YAML_VALIDATORS, visit_repeat_nodes=False):
 
 @lru_cache
 def _load_schema(url):
+    return _load_schema_uncached(url)
+
+
+def _load_schema_uncached(url):
     # handle case where the provided url is a non-str (Path)
     url = str(url)
 
@@ -379,7 +383,7 @@ def _load_schema(url):
     return result, fd.uri
 
 
-def _make_schema_loader():
+def _make_schema_loader(use_cache=True):
     def load_schema(url):
         # Check if this is a URI provided by the new
         # Mapping API:
@@ -396,7 +400,7 @@ def _make_schema_loader():
 
         # If not, this must be a URL (or missing).  Fall back to fetching
         # the schema the old way:
-        return _load_schema(url)
+        return _load_schema(url) if use_cache else _load_schema_uncached(url)
 
     return load_schema
 
@@ -476,7 +480,17 @@ def _safe_resolve(json_id, uri):
 
 @lru_cache
 def _load_schema_cached(url, resolve_references):
-    loader = _make_schema_loader()
+    return _load_schema_resolved(url, resolve_references, use_cache=True)
+
+
+def _load_custom_schema(url):
+    # Custom schemas are not cached, see #1861: the file at this path
+    # may have changed since it was last loaded.
+    return _load_schema_resolved(url, True, use_cache=False)
+
+
+def _load_schema_resolved(url, resolve_references, use_cache):
+    loader = _make_schema_loader(use_cache=use_cache)
     schema, url = loader(url)
 
     if resolve_references:
