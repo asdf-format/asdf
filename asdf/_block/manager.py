@@ -16,9 +16,10 @@ from .key import Key as BlockKey
 from .options import Options
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterator, Sequence
+    from collections.abc import Generator, Iterable, Iterator, Sequence
 
     from asdf._block.key import Key
+    from asdf.extension import ExtensionProxy
     from asdf.generic_io import GenericFile
     from asdf.typing import ArrayCallback, ArrayStorage, ByteArray1D, Compression, NDArray
 
@@ -107,10 +108,19 @@ class OptionsStore(store.Store):
     ``ReadBlock`` to determine default Options.
     """
 
-    def __init__(self, read_blocks: Sequence[ReadBlock]):
+    def __init__(self, read_blocks: Sequence[ReadBlock], extensions: Iterable[ExtensionProxy] | None = None):
         super().__init__()
         # ReadBlocks are needed to look up default options
         self._read_blocks = read_blocks
+        self._extensions = extensions
+
+    @property
+    def extensions(self) -> Iterable[ExtensionProxy] | None:
+        return self._extensions
+
+    @extensions.setter
+    def extensions(self, extensions: Iterable[ExtensionProxy] | None) -> None:
+        self._extensions = extensions
 
     def has_options(self, array: NDArray) -> bool:
         """
@@ -161,7 +171,7 @@ class OptionsStore(store.Store):
                     storage_type = "streamed"
                 else:
                     storage_type = "internal"
-                options = Options(storage_type, block.header["compression"])
+                options = Options(storage_type, block.header["compression"], extensions=self._extensions)
                 return options
         return None
 
@@ -189,12 +199,14 @@ class OptionsStore(store.Store):
         """
         base = util.get_array_base(array)
         options = self.lookup_by_object(base)
+        if options is not None and options.extensions is None:
+            options.extensions = self._extensions
         if options is None:
             options = self.get_options_from_block(base)
             if options is not None:
                 self.set_options(base, options)
         if options is None:
-            options = Options()
+            options = Options(extensions=self._extensions)
             self.set_options(base, options)
         return options
 
@@ -304,10 +316,12 @@ class Manager:
         lazy_load: bool = False,
         memmap: bool = False,
         validate_checksums: bool = False,
+        extensions: Iterable[ExtensionProxy] | None = None,
     ):
         if read_blocks is None:
             read_blocks = ReadBlocks([])
-        self.options: OptionsStore = OptionsStore(read_blocks)
+        self._extensions = extensions
+        self.options: OptionsStore = OptionsStore(read_blocks, extensions=extensions)
 
         self._blocks = read_blocks
         self._external_block_cache = external.ExternalBlockCache()
@@ -329,12 +343,23 @@ class Manager:
         self._memmap = memmap
         self._validate_checksums = validate_checksums
 
+    @property
+    def extensions(self) -> Iterable[ExtensionProxy] | None:
+        return self._extensions
+
+    @extensions.setter
+    def extensions(self, extensions: Iterable[ExtensionProxy] | None) -> None:
+        self._extensions = extensions
+        self.options.extensions = extensions
+        for blk in self.blocks:
+            blk.extensions = extensions
+
     def close(self) -> None:
         self._external_block_cache.clear()
         self._clear_write()
         for blk in self.blocks:
             blk.close()
-        self.options = OptionsStore(self.blocks)
+        self.options = OptionsStore(self.blocks, extensions=self._extensions)
 
     @property
     def blocks(self) -> ReadBlocks:
@@ -372,7 +397,12 @@ class Manager:
             first block.
         """
         self.blocks = reader.read_blocks(
-            fd, self._memmap, self._lazy_load, self._validate_checksums, after_magic=after_magic
+            fd,
+            self._memmap,
+            self._lazy_load,
+            self._validate_checksums,
+            after_magic=after_magic,
+            extensions=self._extensions,
         )
 
     def _load_external(self, uri: str) -> ByteArray1D:
@@ -400,7 +430,7 @@ class Manager:
             af = AsdfFile()
             with generic_io.get_file(uri, mode="w") as f:
                 af.write_to(f, include_block_index=False)
-                writer.write_blocks(f, [blk], write_checksums=write_checksums)
+                writer.write_blocks(f, [blk], write_checksums=write_checksums, extensions=self._extensions)
 
     def make_write_block(self, data: NDArray | ArrayCallback, options: Options | None, obj: Any) -> int | str:
         """
@@ -436,7 +466,7 @@ class Manager:
             file.
         """
         if options is None:
-            options = Options()
+            options = Options(extensions=self._extensions)
         if options.storage_type == "external":
             for index, blk in enumerate(self._external_write_blocks):
                 if blk._data is data:
@@ -602,6 +632,7 @@ class Manager:
                 streamed_block=self._streamed_write_block,
                 write_index=include_block_index,
                 write_checksums=write_checksums,
+                extensions=self._extensions,
             )
         if len(self._external_write_blocks):
             self._write_external_blocks(write_checksums=write_checksums)
@@ -715,7 +746,15 @@ class Manager:
                     obj_keys = set(self._write_blocks.object_keys_for_index(i))
 
                 # we have to be lazy here as any current memmap is invalid
-                new_read_block = reader.ReadBlock(offset + 4, self._write_fd, self._memmap, True, False, header=header)
+                new_read_block = reader.ReadBlock(
+                    offset + 4,
+                    self._write_fd,
+                    self._memmap,
+                    True,
+                    False,
+                    header=header,
+                    extensions=self._extensions,
+                )
                 new_read_blocks.append(new_read_block)
                 new_index = len(new_read_blocks) - 1
 

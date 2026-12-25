@@ -1,0 +1,1 @@
+Fixed compressors provided via the ``extensions`` argument to ``AsdfFile`` being ignored when setting, writing and reading compressed array blocks.

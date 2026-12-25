@@ -144,7 +144,12 @@ class AsdfFile:
         self._mode: FileMode | None = None
         self._closed = False
         self._external_asdf_by_uri = {}
-        self._blocks = BlockManager(uri=uri, lazy_load=lazy_load, memmap=memmap)
+        self._blocks = BlockManager(
+            uri=uri,
+            lazy_load=lazy_load,
+            memmap=memmap,
+            extensions=self._user_extensions + self._plugin_extensions,
+        )
         if tree is None:
             # Bypassing the tree property here, to avoid validating
             # an empty tree.
@@ -229,6 +234,8 @@ class AsdfFile:
         """
         self._user_extensions = self._process_user_extensions(value)
         self._extension_manager = None
+        if hasattr(self, "_blocks"):
+            self._blocks.extensions = self._user_extensions + self._plugin_extensions
 
     @property
     def extension_manager(self) -> ExtensionManager:
@@ -776,7 +783,11 @@ class AsdfFile:
 
             for compression in self._blocks.get_output_compressions():
                 # lookup extension
-                compressor = mcompression._get_compressor_from_extensions(compression, return_extension=True)
+                compressor = mcompression._get_compressor_from_extensions(
+                    compression,
+                    return_extension=True,
+                    extensions=self._user_extensions + self._plugin_extensions,
+                )
                 if compressor is not None:
                     # mark it as used
                     serialization_context._mark_extension_used(compressor[1])
@@ -1450,6 +1461,7 @@ def open_asdf(
         )
 
         instance._blocks = blocks
+        instance._blocks.extensions = instance._user_extensions + instance._plugin_extensions
         instance._mode = generic_file.mode
         instance._fd = generic_file
         instance._file_format_version = file_format_version
