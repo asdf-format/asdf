@@ -323,30 +323,35 @@ def walk_and_modify(top, callback, postorder=True, _context=None):
             result._tag = node._tag
 
         pending_items = {}
-        for i, value in enumerate(node):
+        for value in node:
             if _context.is_pending(value):
                 # The child node is pending modification, which means
                 # it must be its own ancestor.  Assign the special
                 # PendingValue instance for now, and note that we'll
                 # need to fill in the real value later.
-                pending_items[i] = value
+                pending_items[len(result)] = value
                 result.append(PendingValue)
-            else:
-                result.append(_recurse(value, json_id))
+            elif (val := _recurse(value, json_id)) is not RemoveNode:
+                result.append(val)
 
         yield result
 
-        for i, value in pending_items.items():
+        # Fill in pending items last index first so a removal
+        # does not shift the indexes of items not yet filled in.
+        for i in sorted(pending_items, reverse=True):
             # Now that we've yielded, the pending children should
             # be available.
-            result[i] = _recurse(value, json_id)
+            if (val := _recurse(pending_items[i], json_id)) is not RemoveNode:
+                result[i] = val
+            else:
+                del result[i]
 
     def _handle_immutable_sequence(node, json_id):
         # Immutable sequences containing themselves are impossible
         # to construct (well, maybe possible in a C extension, but
         # we're not going to worry about that), so we don't need
         # to yield here.
-        contents = [_recurse(value, json_id) for value in node]
+        contents = [val for value in node if (val := _recurse(value, json_id)) is not RemoveNode]
 
         result = node.__class__(contents)
         if isinstance(node, tagged.Tagged):
