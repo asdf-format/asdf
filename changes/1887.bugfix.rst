@@ -1,0 +1,4 @@
+Fix ``schema_info`` returning info for a node in a list at the wrong
+index when earlier items in the list have no info. The info now stays
+at the index of the item it describes, with empty dicts for the
+items before it.
