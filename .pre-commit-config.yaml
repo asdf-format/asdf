@@ -35,14 +35,14 @@ repos:
         - tomli
 
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: 'v0.17.6'
+  rev: 'v0.17.8'
   hooks:
     - id: ruff-check
       args: ["--fix"]
     - id: ruff-format
 
 - repo: https://github.com/tombi-toml/tombi-pre-commit
-  rev: v1.11.4
+  rev: v1.12.6
   hooks:
     - id: tombi-format
       args: ["--offline"]
