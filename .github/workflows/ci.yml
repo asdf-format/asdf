@@ -30,7 +30,7 @@ jobs:
       with:
         persist-credentials: false
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-    - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
+    - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
   core-generate-jobs:
     runs-on: ubuntu-latest
     outputs:
@@ -39,7 +39,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: wntrblm/nox@afa3983bbac3143bab5c8406244327581f76a3d7 # 2026.10.20
+    - uses: wntrblm/nox@b3689f1eb44a10b092bb97edf1ff3c0096d7fd7d # 2026.12.24
     - id: set-matrix
       shell: bash
       run: echo session=$(nox --json -l -t core | jq -c '[.[].session]') | tee --append $GITHUB_OUTPUT
@@ -64,14 +64,14 @@ jobs:
       with:
           fetch-depth: 0
           persist-credentials: false
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.1
-    - uses: wntrblm/nox@afa3983bbac3143bab5c8406244327581f76a3d7 # 2026.10.20
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.1
+    - uses: wntrblm/nox@b3689f1eb44a10b092bb97edf1ff3c0096d7fd7d # 2026.12.24
     - run: nox -v -s "${MATRIX_SESSION}"
       shell: bash
       env:
         MATRIX_SESSION: ${{ matrix.session }}
     - if: ${{ contains(matrix.session, 'coverage') && github.repository == 'asdf-format/asdf' }}
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
       with:
         fail_ci_if_error: true
         token: ${{ secrets.CODECOV_TOKEN }}
